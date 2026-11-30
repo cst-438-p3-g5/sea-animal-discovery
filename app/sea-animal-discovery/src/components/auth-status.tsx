@@ -1,7 +1,7 @@
-import { Button, StyleSheet, View } from 'react-native';
+import { Alert, Button, StyleSheet, View } from 'react-native';
 import { useState } from 'react';
 
-import { type User } from '@/auth/api';
+import { deleteAccount, type User } from '@/auth/api';
 import { useAuth } from '@/auth/context';
 import { ThemedText } from './themed-text';
 
@@ -25,11 +25,37 @@ export function AuthStatus() {
     }
   }
 
+  function confirmDelete() {
+    Alert.alert(
+      'Delete account?',
+      'Your profile and personal sightings will be permanently deleted.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete account', style: 'destructive', onPress: removeAccount },
+      ],
+    );
+  }
+
+  async function removeAccount() {
+    if (!auth.session) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      await deleteAccount(auth.session.access_token);
+      auth.signOut();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to delete your account.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <View style={styles.container}>
       <ThemedText style={styles.centered}>Signed in as {auth.session.user.display_name}</ThemedText>
       <Button title={busy ? 'Loading…' : 'Check my profile'} disabled={busy} onPress={checkProfile} />
       <Button title="Sign out" disabled={busy} onPress={() => { auth.signOut(); setMessage(''); }} />
+      <Button title="Delete account" color="#b00020" disabled={busy} onPress={confirmDelete} />
       {!!message && <ThemedText accessibilityLiveRegion="polite" style={styles.centered}>{message}</ThemedText>}
     </View>
   );

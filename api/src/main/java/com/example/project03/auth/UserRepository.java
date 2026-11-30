@@ -68,5 +68,10 @@ public class UserRepository {
                 .query(User.class).optional().orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account no longer exists."));
     }
 
+    /** Deletes the account; the database cascades removal to personal sightings. */
+    public void delete(String id) {
+        jdbc.sql("DELETE FROM app_user WHERE id = :id").param("id", id).update();
+    }
+
     public record User(String id, String email, String display_name) {}
 }

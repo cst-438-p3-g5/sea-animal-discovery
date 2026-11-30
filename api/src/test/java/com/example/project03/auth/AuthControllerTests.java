@@ -103,6 +103,15 @@ class AuthControllerTests {
         verifyNoInteractions(users);
     }
 
+    @Test void deletesTheAuthenticatedAccount() throws Exception {
+        String token = signed(AuthConfig.ISSUER, Instant.now().plusSeconds(3600));
+
+        mvc.perform(delete("/users/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        verify(users).delete(USER.id());
+    }
+
     String signed(String issuer, Instant expires) {
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(),
                 JwtClaimsSet.builder().issuer(issuer).subject(USER.id()).issuedAt(expires.minusSeconds(3600)).expiresAt(expires).build())).getTokenValue();

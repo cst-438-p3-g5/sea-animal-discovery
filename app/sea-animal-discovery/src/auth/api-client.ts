@@ -4,7 +4,7 @@ export type Session = { access_token: string; token_type: 'Bearer'; user: User }
 export type ApiRequest = <T>(path: string, token?: string, init?: RequestInit) => Promise<T>;
 
 export function createApiClient(apiUrl: string) {
-  const apiRequest: ApiRequest = async (path, token, init = {}) => {
+  const apiRequest: ApiRequest = async <T>(path: string, token?: string, init: RequestInit = {}): Promise<T> => {
     const headers = new Headers(init.headers);
     if (token) headers.set('Authorization', `Bearer ${token}`);
     const response = await fetch(`${apiUrl}${path}`, { ...init, headers });
@@ -12,7 +12,8 @@ export function createApiClient(apiUrl: string) {
       const problem = await response.json().catch(() => null);
       throw new Error(problem?.detail ?? `Request failed (${response.status}).`);
     }
-    return response.json();
+    if (response.status === 204) return undefined as T;
+    return response.json() as Promise<T>;
   };
 
   function exchangeGithubCode(code: string, verifier: string, redirectUri: string) {
@@ -39,5 +40,9 @@ export function createApiClient(apiUrl: string) {
     });
   }
 
-  return { apiRequest, exchangeGithubCode, exchangeGoogleCode, signInAsTestUser };
+  function deleteAccount(token: string) {
+    return apiRequest<void>('/users/me', token, { method: 'DELETE' });
+  }
+
+  return { apiRequest, exchangeGithubCode, exchangeGoogleCode, signInAsTestUser, deleteAccount };
 }
