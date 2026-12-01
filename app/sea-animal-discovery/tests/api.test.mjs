@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { createApiClient } from '../src/auth/api-client.ts';
 
-const { apiRequest, exchangeGithubCode, exchangeGoogleCode, signInAsTestUser } = createApiClient('http://localhost:8080');
+const { apiRequest, exchangeGithubCode, exchangeGoogleCode, signInAsTestUser, deleteAccount } = createApiClient('http://localhost:8080');
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
@@ -57,4 +57,14 @@ test('test-user sign-in sends username and password to the local API', async () 
     return Response.json({ access_token: 'local-app-jwt', token_type: 'Bearer', user: { id: 'local-test-user' } });
   };
   assert.equal((await signInAsTestUser('testuser', 'tidepool123')).access_token, 'local-app-jwt');
+});
+
+test('account deletion sends an authenticated DELETE request', async () => {
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, 'http://localhost:8080/users/me');
+    assert.equal(init.method, 'DELETE');
+    assert.equal(init.headers.get('Authorization'), 'Bearer app-jwt');
+    return new Response(null, { status: 204 });
+  };
+  await deleteAccount('app-jwt');
 });

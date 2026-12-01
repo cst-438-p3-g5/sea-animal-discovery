@@ -6,6 +6,10 @@ import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.time.LocalDate;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,6 +81,30 @@ class AuthApiIntegrationTests {
         Long savedUsers = jdbc.sql("SELECT COUNT(*) FROM app_user WHERE github_id = :githubId")
                 .param("githubId", identity.id()).query(Long.class).single();
         org.junit.jupiter.api.Assertions.assertEquals(1L, savedUsers);
+    }
+
+    @Test
+    void deletesAccountAndCascadesPersonalSightings() {
+        String token = signIn("delete-user-1", "Delete Me");
+        String userId = jdbc.sql("SELECT id FROM app_user WHERE github_id = :githubId")
+                .param("githubId", "delete-user-1").query(String.class).single();
+        jdbc.sql("""
+                INSERT INTO sighting (id, user_id, species_id, sighting_date, notes)
+                VALUES (:id, :user, 'sp-001', :date, 'remove this')
+                """).param("id", UUID.randomUUID().toString()).param("user", userId)
+                .param("date", java.sql.Date.valueOf(LocalDate.now().minusDays(1))).update();
+
+        given().port(port).auth().oauth2(token)
+                .when().delete("/users/me")
+                .then().statusCode(204);
+
+        assertEquals(0L, jdbc.sql("SELECT COUNT(*) FROM app_user WHERE id = :id")
+                .param("id", userId).query(Long.class).single());
+        assertEquals(0L, jdbc.sql("SELECT COUNT(*) FROM sighting WHERE user_id = :id")
+                .param("id", userId).query(Long.class).single());
+        given().port(port).auth().oauth2(token)
+                .when().get("/users/me")
+                .then().statusCode(401);
     }
 
     @Test
@@ -165,5 +193,15 @@ class AuthApiIntegrationTests {
     private static String signInBody(String code, String verifier, String redirectUri) {
         return "{\"code\":\"" + code + "\",\"code_verifier\":\"" + verifier
                 + "\",\"redirect_uri\":\"" + redirectUri + "\"}";
+    }
+
+    private String signIn(String githubId, String name) {
+        var identity = new GithubClient.Identity(githubId, githubId + "@example.com", name);
+        when(github.authenticate("valid-code", VERIFIER, REDIRECT_URI)).thenReturn(identity);
+        return given().port(port).contentType(ContentType.JSON)
+                .body(signInBody("valid-code", VERIFIER, REDIRECT_URI))
+                .when().post("/auth/github")
+                .then().statusCode(200)
+                .extract().path("access_token");
     }
 }

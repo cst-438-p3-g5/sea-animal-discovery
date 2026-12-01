@@ -32,5 +32,11 @@ public class AuthController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(users.find(jwt.getSubject()));
     }
 
+    @DeleteMapping("/users/me")
+    public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal Jwt jwt) {
+        users.delete(jwt.getSubject());
+        return ResponseEntity.noContent().build();
+    }
+
     public record CodeRequest(String code, String code_verifier, String redirect_uri) {}
 }
