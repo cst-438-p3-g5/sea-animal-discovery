@@ -31,6 +31,14 @@ export function createApiClient(apiUrl: string) {
     });
   }
 
+  function exchangeGoogleNativeCode(code: string) {
+    return apiRequest<Session>('/auth/google/native', undefined, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+  }
+
   function signInAsTestUser(username: string, password: string) {
     return apiRequest<Session>('/auth/test', undefined, {
       method: 'POST',
@@ -39,5 +47,5 @@ export function createApiClient(apiUrl: string) {
     });
   }
 
-  return { apiRequest, exchangeGithubCode, exchangeGoogleCode, signInAsTestUser };
+  return { apiRequest, exchangeGithubCode, exchangeGoogleCode, exchangeGoogleNativeCode, signInAsTestUser };
 }

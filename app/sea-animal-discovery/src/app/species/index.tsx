@@ -3,8 +3,8 @@ import { FlatList, Platform, Pressable, StyleSheet, TextInput } from 'react-nati
 import { useState } from 'react';
 
 import { StateMessage } from '@/components/state-message';
+import { OceanBackground, OceanCard, OceanHeader } from '@/components/ocean-ui';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { listSpecies, type Species } from '@/species/api';
@@ -23,7 +23,7 @@ export default function SpeciesCatalogScreen() {
     : [];
 
   return (
-    <ThemedView style={styles.screen}>
+    <OceanBackground>
       {state.status === 'loading' && <StateMessage kind="loading" message="Loading species…" />}
       {state.status === 'error' && (
         <StateMessage kind="error" message={state.message} onRetry={retry} />
@@ -37,13 +37,12 @@ export default function SpeciesCatalogScreen() {
           keyExtractor={(species) => species.id}
           contentContainerStyle={styles.list}
           ListHeaderComponent={
-            <ThemedView style={styles.header}>
-              <ThemedText type="subtitle" accessibilityRole="header">
-                Species
-              </ThemedText>
-              <ThemedText themeColor="textSecondary">
-                {state.data.length} species to discover. Select one to see its profile.
-              </ThemedText>
+            <OceanCard style={styles.header}>
+              <OceanHeader
+                eyebrow="THE CATALOG"
+                title="Meet the species"
+                subtitle={`${state.data.length} species to discover. Search by name, habitat, or identification detail.`}
+              />
               <TextInput
                 accessibilityLabel="Search species"
                 placeholder="Search by name or habitat"
@@ -52,20 +51,20 @@ export default function SpeciesCatalogScreen() {
                 onChangeText={setQuery}
                 style={[styles.searchInput, { color: theme.text }]}
               />
-            </ThemedView>
+            </OceanCard>
           }
           ListEmptyComponent={
-            <ThemedView style={styles.noResults}>
+            <OceanCard style={styles.noResults}>
               <ThemedText type="default" style={styles.name}>No species found</ThemedText>
               <ThemedText themeColor="textSecondary">
                 Try a different name, habitat, or identification term.
               </ThemedText>
-            </ThemedView>
+            </OceanCard>
           }
           renderItem={({ item }) => <SpeciesRow species={item} textColor={theme.textSecondary} />}
         />
       )}
-    </ThemedView>
+    </OceanBackground>
   );
 }
 
@@ -76,14 +75,14 @@ function SpeciesRow({ species, textColor }: { species: Species; textColor: strin
         accessibilityRole="link"
         accessibilityLabel={`${species.common_name}. Open profile.`}
         style={({ pressed }) => pressed && styles.pressed}>
-        <ThemedView type="backgroundElement" style={styles.card}>
+        <OceanCard style={styles.card}>
           <ThemedText type="default" style={styles.name}>
             {species.common_name}
           </ThemedText>
           <ThemedText type="small" style={{ color: textColor }} numberOfLines={2}>
             {species.habitat}
           </ThemedText>
-        </ThemedView>
+        </OceanCard>
       </Pressable>
     </Link>
   );

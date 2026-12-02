@@ -2,10 +2,11 @@ import { CodeChallengeMethod, ResponseType, useAuthRequest } from 'expo-auth-ses
 import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Button, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { exchangeGithubCode } from '@/auth/api';
 import { useAuth } from '@/auth/context';
+import { OceanButton } from './ocean-ui';
 import { ThemedText } from './themed-text';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -51,8 +52,11 @@ export function GithubSignIn() {
     <View style={styles.container}>
       {!auth.session && (
         <>
-          <ThemedText style={styles.centered}>Sign in with a verified GitHub email to get started.</ThemedText>
-          <Button title={busy ? 'Signing in…' : 'Sign in with GitHub'} disabled={!clientId || !request || busy} onPress={signIn} />
+          <OceanButton
+            label={busy ? 'Signing in…' : 'Continue with GitHub'}
+            disabled={!clientId || !request || busy}
+            onPress={signIn}
+          />
           {!clientId && <ThemedText style={styles.centered}>GitHub sign-in has not been configured.</ThemedText>}
         </>
       )}

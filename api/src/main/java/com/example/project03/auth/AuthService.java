@@ -18,26 +18,27 @@ public class AuthService {
     private final GoogleClient google;
     private final UserRepository users;
     private final JwtEncoder encoder;
-    private final String githubRedirectUri;
+    private final String githubRedirectUris;
     private final String googleRedirectUris;
-    private final String googleNativeRedirectUri;
 
     public AuthService(GithubClient github, GoogleClient google, UserRepository users, JwtEncoder encoder,
-                       @Value("${auth.github.redirect-uri}") String githubRedirectUri,
-                       @Value("${auth.google.redirect-uri}") String googleRedirectUris,
-                       @Value("${auth.google.native-redirect-uri}") String googleNativeRedirectUri) {
+                       @Value("${auth.github.redirect-uris}") String githubRedirectUris,
+                       @Value("${auth.google.redirect-uri}") String googleRedirectUris) {
         this.github = github;
         this.google = google;
         this.users = users;
         this.encoder = encoder;
-        this.githubRedirectUri = githubRedirectUri;
+        this.githubRedirectUris = githubRedirectUris;
         this.googleRedirectUris = googleRedirectUris;
-        this.googleNativeRedirectUri = googleNativeRedirectUri;
     }
 
     public SignInResponse signIn(String code, String verifier, String requestedRedirectUri) {
-        validateRequest(code, verifier, requestedRedirectUri, githubRedirectUri);
-        var user = users.signIn(github.authenticate(code, verifier, githubRedirectUri));
+        boolean allowedRedirect = githubRedirectUris.lines()
+                .flatMap(value -> java.util.Arrays.stream(value.split(",")))
+                .map(String::trim)
+                .anyMatch(value -> value.equals(requestedRedirectUri));
+        validateRequest(code, verifier, requestedRedirectUri, allowedRedirect);
+        var user = users.signIn(github.authenticate(code, verifier, requestedRedirectUri));
         return issueToken(user);
     }
 
@@ -48,9 +49,17 @@ public class AuthService {
         return issueToken(user);
     }
 
+    public SignInResponse signInGoogleNative(String code) {
+        if (code == null || code.isBlank() || code.length() > 4096) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A Google authorization code is required.");
+        }
+        var identity = google.authenticateServerCode(code);
+        var user = users.signIn("google", identity.id(), identity.email(), identity.displayName());
+        return issueToken(user);
+    }
+
     private void validateGoogleRequest(String code, String verifier, String requestedRedirectUri) {
-        boolean allowedRedirect = googleNativeRedirectUri.equals(requestedRedirectUri)
-                || googleRedirectUris.lines()
+        boolean allowedRedirect = googleRedirectUris.lines()
                 .flatMap(value -> java.util.Arrays.stream(value.split(",")))
                 .map(String::trim).anyMatch(value -> value.equals(requestedRedirectUri));
         validateRequest(code, verifier, requestedRedirectUri, allowedRedirect);

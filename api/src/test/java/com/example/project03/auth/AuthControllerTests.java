@@ -55,6 +55,17 @@ class AuthControllerTests {
         mvc.perform(get("/users/me").header("Authorization", "Bearer " + tampered)).andExpect(status().isUnauthorized());
     }
 
+    @Test void githubSignInAcceptsTheNativeRedirectUri() throws Exception {
+        when(github.authenticate("code", VERIFIER, "seaanimaldiscovery:/oauthredirect")).thenReturn(IDENTITY);
+        when(users.signIn(IDENTITY)).thenReturn(USER);
+
+        mvc.perform(post("/auth/github").contentType(MediaType.APPLICATION_JSON)
+                        .content(body(VERIFIER, "seaanimaldiscovery:/oauthredirect")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token_type").value("Bearer"))
+                .andExpect(jsonPath("$.user.email").value(USER.email()));
+    }
+
     @Test void rejectsBadVerifierAndUnapprovedRedirectBeforeProviderCall() throws Exception {
         mvc.perform(post("/auth/github").contentType(MediaType.APPLICATION_JSON).content(body("short", "http://localhost:8081")))
                 .andExpect(status().isBadRequest()).andExpect(content().contentTypeCompatibleWith("application/problem+json"));
@@ -84,14 +95,15 @@ class AuthControllerTests {
         verifyNoInteractions(google, users);
     }
 
-    @Test void googleSignInAcceptsTheNativeRedirectUri() throws Exception {
-        when(google.authenticate("code", VERIFIER, "seaanimaldiscovery:/oauthredirect")).thenReturn(GOOGLE_IDENTITY);
+    @Test void nativeGoogleSignInExchangesServerCodeForTheSameAppJwt() throws Exception {
+        when(google.authenticateServerCode("server-code")).thenReturn(GOOGLE_IDENTITY);
         when(users.signIn("google", GOOGLE_IDENTITY.id(), GOOGLE_IDENTITY.email(), GOOGLE_IDENTITY.displayName())).thenReturn(USER);
 
-        mvc.perform(post("/auth/google").contentType(MediaType.APPLICATION_JSON)
-                        .content(body(VERIFIER, "seaanimaldiscovery:/oauthredirect")))
+        mvc.perform(post("/auth/google/native").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"server-code\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token_type").value("Bearer"));
+                .andExpect(jsonPath("$.token_type").value("Bearer"))
+                .andExpect(jsonPath("$.user.email").value(USER.email()));
     }
 
     @Test void rejectsMissingMalformedExpiredAndWrongIssuerJwt() throws Exception {

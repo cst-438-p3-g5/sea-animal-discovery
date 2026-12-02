@@ -2,30 +2,28 @@
 
 ## Configuration
 
-The web and Android clients use the same API contract: both send an OAuth
-authorization code, its PKCE verifier, and the exact redirect URI to
-`POST /auth/google`. The API exchanges the code with Google, reads the
-OpenID Connect user-info response, requires `email_verified: true`, and
-returns the same app JWT response as GitHub sign-in.
+The web client uses an OAuth authorization code and PKCE verifier with
+`POST /auth/google`. Android uses Google's native Sign-In SDK and sends its
+server authorization code to `POST /auth/google/native`. Both paths read the
+OpenID Connect user-info response, require `email_verified: true`, and return
+the same app JWT response as GitHub sign-in.
 
 1. Create a Google OAuth **Web application** client for the web app. Add the
    local web redirect URI `http://localhost:8081` and the production web
    origin's exact redirect URI.
-2. Create a Google OAuth **Android** client for the package and signing
-   certificate used by the development build. Configure the native redirect
-   URI `seaanimaldiscovery:/oauthredirect` when the selected Google client
-   supports it. Build the app as a development build; Expo Go cannot receive
-   a custom app-scheme callback.
-3. Set these API variables in the server environment. `GOOGLE_CLIENT_SECRET`
-   and `GOOGLE_ANDROID_CLIENT_SECRET` never belong in the app environment.
+2. Create a Google OAuth **Android** client for package
+   `com.anthonyduenez.seaanimaldiscovery` and the SHA-1 certificate used by
+   the development build. The native SDK uses this client for Android account
+   selection; the server authorization code is issued for the web client.
+   Build the app as a development build because native Google Sign-In cannot
+   run in Expo Go.
+3. Set these API variables in the server environment. The web client secret
+   stays on the API and is used to exchange Android server authorization codes.
 
    ```text
    GOOGLE_CLIENT_ID=<web-client-id>
    GOOGLE_CLIENT_SECRET=<web-client-secret>
-   GOOGLE_ANDROID_CLIENT_ID=<android-client-id>
-   GOOGLE_ANDROID_CLIENT_SECRET=
    GOOGLE_REDIRECT_URIS=http://localhost:8081
-   GOOGLE_NATIVE_REDIRECT_URI=seaanimaldiscovery:/oauthredirect
    ```
 
    `GOOGLE_REDIRECT_URIS` may contain comma-separated web redirect URIs when
@@ -38,8 +36,6 @@ returns the same app JWT response as GitHub sign-in.
    ```text
    EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web-client-id>
    EXPO_PUBLIC_GOOGLE_WEB_REDIRECT_URI=http://localhost:8081
-   EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=<android-client-id>
-   EXPO_PUBLIC_GOOGLE_NATIVE_REDIRECT_URI=seaanimaldiscovery:/oauthredirect
    ```
 
    Public client IDs are safe to bundle. Do not put a Google client secret,
@@ -48,8 +44,9 @@ returns the same app JWT response as GitHub sign-in.
 ## Flow and verification
 
 The client uses `expo-auth-session` with a random state and S256 PKCE
-challenge. Google returns a one-time authorization code to the web callback
-or Android app scheme. The API sends the code and verifier to Google's token
+challenge. Google returns a one-time authorization code to the web callback.
+On Android, the native SDK returns a server authorization code created for the
+web client. The API exchanges the appropriate code with Google's token
 endpoint, then calls the OpenID Connect user-info endpoint with the returned
 access token. Provider tokens are never returned to the app or stored in the
 database.
