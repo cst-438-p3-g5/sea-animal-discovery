@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
-import { useCallback } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Alert, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { apiRequest } from '@/auth/api';
 import { useAuth } from '@/auth/context';
@@ -10,7 +10,7 @@ import { StateMessage } from '@/components/state-message';
 import { ThemedText } from '@/components/themed-text';
 import { useLoad } from '@/hooks/use-load';
 import { listSpecies } from '@/species/api';
-import { createSightingApi, type Sighting } from '@/sighting/api-client';
+import { createSightingApi, type Sighting, validateSightingInput } from '@/sighting/api-client';
 
 type DisplaySighting = Sighting & { species_name: string };
 
@@ -61,7 +61,7 @@ export default function SightingsScreen() {
               </Link>
             </OceanCard>
           ) : (
-            <SightingsContent state={state} onRetry={retry} />
+            <SightingsContent state={state} onRetry={retry} token={session.access_token} />
           )}
         </View>
       </ScrollView>
@@ -72,9 +72,11 @@ export default function SightingsScreen() {
 function SightingsContent({
   state,
   onRetry,
+  token,
 }: {
   state: ReturnType<typeof useLoad<DisplaySighting[]>>['state'];
   onRetry: () => void;
+  token: string;
 }) {
   if (state.status === 'loading') {
     return <StateMessage kind="loading" message="Loading your sightings…" />;
@@ -100,12 +102,98 @@ function SightingsContent({
           {state.data.length} saved
         </ThemedText>
       </View>
-      {state.data.map((sighting) => <SightingCard key={sighting.id} sighting={sighting} />)}
+      {state.data.map((sighting) => (
+        <SightingCard key={sighting.id} sighting={sighting} token={token} onChanged={onRetry} />
+      ))}
     </View>
   );
 }
 
-function SightingCard({ sighting }: { sighting: DisplaySighting }) {
+function SightingCard({
+  sighting,
+  token,
+  onChanged,
+}: {
+  sighting: DisplaySighting;
+  token: string;
+  onChanged: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [date, setDate] = useState(sighting.sighting_date);
+  const [notes, setNotes] = useState(sighting.notes ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  function startEditing() {
+    setDate(sighting.sighting_date);
+    setNotes(sighting.notes ?? '');
+    setError('');
+    setEditing(true);
+  }
+
+  async function saveChanges() {
+    if (busy) return;
+    const validation = validateSightingInput({
+      species_id: sighting.species_id,
+      sighting_date: date,
+      notes,
+    });
+    const validationMessage = validation.sighting_date ?? validation.notes;
+    if (validationMessage) {
+      setError(validationMessage);
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+    try {
+      await createSightingApi((path, init) => apiRequest(path, token, init)).updateSighting(sighting.id, {
+        sighting_date: date,
+        notes,
+      });
+      setEditing(false);
+      onChanged();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to update this sighting.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function confirmDelete() {
+    const message = `Remove your ${sighting.species_name} sighting permanently?`;
+
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && window.confirm(`Delete sighting?\n\n${message}`)) {
+        void deleteSighting();
+      }
+      return;
+    }
+
+    Alert.alert(
+      'Delete sighting?',
+      message,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => void deleteSighting() },
+      ],
+    );
+  }
+
+  async function deleteSighting() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await createSightingApi((path, init) => apiRequest(path, token, init)).deleteSighting(sighting.id);
+      onChanged();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to delete this sighting.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <OceanCard style={styles.sightingCard}>
       <View style={styles.sightingHeader}>
@@ -115,7 +203,46 @@ function SightingCard({ sighting }: { sighting: DisplaySighting }) {
         </View>
         <ThemedText type="small" themeColor="textSecondary">{sighting.sighting_date}</ThemedText>
       </View>
-      {!!sighting.notes && <ThemedText>{sighting.notes}</ThemedText>}
+      {editing ? (
+        <View style={styles.editFields}>
+          <TextInput
+            accessibilityLabel={`Date for ${sighting.species_name} sighting`}
+            editable={!busy}
+            onChangeText={setDate}
+            style={styles.input}
+            value={date}
+          />
+          <TextInput
+            accessibilityLabel={`Notes for ${sighting.species_name} sighting`}
+            editable={!busy}
+            maxLength={500}
+            multiline
+            onChangeText={setNotes}
+            style={[styles.input, styles.notesInput]}
+            value={notes}
+          />
+          {!!error && <ThemedText accessibilityRole="alert" style={styles.error}>{error}</ThemedText>}
+          <View style={styles.actions}>
+            <OceanButton label="Save" compact disabled={busy} onPress={() => void saveChanges()} />
+            <OceanButton
+              label="Cancel"
+              compact
+              variant="ghost"
+              disabled={busy}
+              onPress={() => setEditing(false)}
+            />
+          </View>
+        </View>
+      ) : (
+        <>
+          {!!sighting.notes && <ThemedText>{sighting.notes}</ThemedText>}
+          {!!error && <ThemedText accessibilityRole="alert" style={styles.error}>{error}</ThemedText>}
+          <View style={styles.actions}>
+            <OceanButton label="Edit" compact variant="ghost" disabled={busy} onPress={startEditing} />
+            <OceanButton label="Delete" compact variant="danger" disabled={busy} onPress={confirmDelete} />
+          </View>
+        </>
+      )}
     </OceanCard>
   );
 }
@@ -137,4 +264,17 @@ const styles = StyleSheet.create({
   sightingHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: Spacing.two },
   sightingCopy: { flex: 1, minWidth: 0, gap: Spacing.one },
   cardTitle: { fontWeight: '700' },
+  editFields: { gap: Spacing.two },
+  input: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: '#5D9EAA',
+    borderRadius: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    color: '#E8FBFF',
+  },
+  notesInput: { minHeight: 96, textAlignVertical: 'top' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  error: { color: '#FFB4AB' },
 });

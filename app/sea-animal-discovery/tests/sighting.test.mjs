@@ -56,3 +56,31 @@ test('listMySightings requests the signed-in user sightings endpoint', async () 
   assert.equal(request.path, '/sightings/me');
   assert.equal(request.init, undefined);
 });
+
+test('updateSighting sends a PATCH request for the selected sighting', async () => {
+  let request;
+  const api = createSightingApi(async (path, init) => {
+    request = { path, init };
+    return valid;
+  });
+
+  await api.updateSighting('s-1', { sighting_date: '2026-11-30', notes: 'Updated note.' });
+  assert.equal(request.path, '/sightings/s-1');
+  assert.equal(request.init.method, 'PATCH');
+  assert.deepEqual(JSON.parse(request.init.body), {
+    sighting_date: '2026-11-30',
+    notes: 'Updated note.',
+  });
+});
+
+test('deleteSighting sends an authenticated DELETE request', async () => {
+  let request;
+  const api = createSightingApi(async (path, init) => {
+    request = { path, init };
+    return undefined;
+  });
+
+  await api.deleteSighting('s-1');
+  assert.equal(request.path, '/sightings/s-1');
+  assert.equal(request.init.method, 'DELETE');
+});

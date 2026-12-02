@@ -14,6 +14,11 @@ export type SightingInput = {
   notes?: string;
 };
 
+export type SightingUpdateInput = {
+  sighting_date?: string;
+  notes?: string;
+};
+
 export type SightingValidation = {
   species_id?: string;
   sighting_date?: string;
@@ -64,6 +69,16 @@ export function createSightingApi(apiRequest: SightingRequest) {
           ...(input.notes ? { notes: input.notes } : {}),
         }),
       });
+    },
+    updateSighting(id: string, input: SightingUpdateInput) {
+      return apiRequest<Sighting>(`/sightings/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+    },
+    deleteSighting(id: string) {
+      return apiRequest<void>(`/sightings/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
   };
 }
