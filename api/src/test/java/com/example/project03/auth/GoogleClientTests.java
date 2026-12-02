@@ -49,20 +49,16 @@ class GoogleClientTests {
         server.verify();
     }
 
-    @Test void exchangesNativeCodeWithAndroidClientWithoutASecret() {
-        var builder = RestClient.builder();
-        server = MockRestServiceServer.bindTo(builder).build();
-        google = new GoogleClient("web-client", "web-secret", "android-client", "",
-                "seaanimaldiscovery:/oauthredirect", builder);
+    @Test void exchangesNativeServerCodeWithWebClient() {
         server.expect(requestTo("https://oauth2.googleapis.com/token"))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(content().string("client_id=android-client&code=code&code_verifier=verifier&grant_type=authorization_code&redirect_uri=seaanimaldiscovery%3A%2Foauthredirect"))
+                .andExpect(content().string("client_id=google-client&client_secret=server-only-secret&code=server-code&grant_type=authorization_code"))
                 .andRespond(withSuccess("{\"access_token\":\"native-token\"}", MediaType.APPLICATION_JSON));
         server.expect(requestTo("https://openidconnect.googleapis.com/v1/userinfo"))
                 .andExpect(header("Authorization", "Bearer native-token"))
-                .andRespond(withSuccess("{\"sub\":\"android-user\",\"email\":\"android@example.com\",\"email_verified\":true,\"name\":\"Android User\"}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess("{\"sub\":\"native-user\",\"email\":\"native@example.com\",\"email_verified\":true,\"name\":\"Native User\"}", MediaType.APPLICATION_JSON));
 
-        assertEquals("android-user", google.authenticate("code", "verifier", "seaanimaldiscovery:/oauthredirect").id());
+        assertEquals("native-user", google.authenticateServerCode("server-code").id());
         server.verify();
     }
 

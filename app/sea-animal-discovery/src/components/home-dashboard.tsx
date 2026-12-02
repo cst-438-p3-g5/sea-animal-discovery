@@ -5,8 +5,8 @@ import { useAuth } from '@/auth/context';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { listSpecies, type Species } from '@/species/api';
+import { OceanCard } from './ocean-ui';
 import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
 
 export function HomeDashboard() {
   const { session } = useAuth();
@@ -20,7 +20,7 @@ export function HomeDashboard() {
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}>
       <View style={styles.content}>
-        <ThemedView type="backgroundElement" style={styles.hero}>
+        <OceanCard style={styles.hero}>
           <ThemedText type="smallBold" themeColor="textSecondary">
             SEA ANIMAL DISCOVERY
           </ThemedText>
@@ -36,7 +36,7 @@ export function HomeDashboard() {
             description="Browse the catalog and open a profile for any animal."
             prominent
           />
-        </ThemedView>
+        </OceanCard>
 
         <View style={styles.section}>
           <View style={styles.sectionHeading}>
@@ -77,14 +77,14 @@ export function HomeDashboard() {
           />
         </View>
 
-        <ThemedView type="backgroundElement" style={styles.nextStep}>
+        <OceanCard style={styles.nextStep}>
           <ThemedText type="default" style={styles.nextStepTitle}>
             Start your discovery
           </ThemedText>
           <ThemedText themeColor="textSecondary">
             Choose Browse species above to see the catalog and begin exploring.
           </ThemedText>
-        </ThemedView>
+        </OceanCard>
       </View>
     </ScrollView>
   );
@@ -107,15 +107,13 @@ function DashboardLink({
         accessibilityRole="link"
         accessibilityLabel={`${title}. ${description}`}
         style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-        <ThemedView
-          type={prominent ? 'backgroundSelected' : 'backgroundElement'}
-          style={[styles.actionCard, prominent && styles.prominentAction]}>
+        <OceanCard selected={prominent} style={[styles.actionCard, prominent && styles.prominentAction]}>
           <ThemedText type="default" style={styles.actionTitle}>
             {title}
           </ThemedText>
           <ThemedText themeColor="textSecondary">{description}</ThemedText>
           <ThemedText type="linkPrimary">Open →</ThemedText>
-        </ThemedView>
+        </OceanCard>
       </Pressable>
     </Link>
   );
@@ -128,7 +126,7 @@ function FeaturedSpeciesCard({ species }: { species: Species }) {
         accessibilityRole="link"
         accessibilityLabel={`${species.common_name}. Open species profile.`}
         style={({ pressed }) => [styles.featuredCard, pressed && styles.pressed]}>
-        <ThemedView type="backgroundElement" style={styles.featuredCardContent}>
+        <OceanCard style={styles.featuredCardContent}>
           <ThemedText type="smallBold" themeColor="textSecondary">
             FEATURED
           </ThemedText>
@@ -139,7 +137,7 @@ function FeaturedSpeciesCard({ species }: { species: Species }) {
             {species.habitat}
           </ThemedText>
           <ThemedText type="linkPrimary">View profile →</ThemedText>
-        </ThemedView>
+        </OceanCard>
       </Pressable>
     </Link>
   );

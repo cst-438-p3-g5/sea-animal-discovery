@@ -63,6 +63,25 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /auth/google/native:
+    post:
+      tags: [auth]
+      summary: Exchange a native Google server authorization code for an app JWT
+      description: Used by the Android native Google Sign-In flow.
+      operationId: signInWithGoogleNative
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/NativeGoogleCodeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/AuthSuccess'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /users/me:
     get:
       tags: [users]
@@ -275,6 +294,13 @@ components:
           schema:
             $ref: '#/components/schemas/AuthCodeRequest'
 
+    NativeGoogleCodeRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/NativeGoogleCodeRequest'
+
   schemas:
     AuthCodeRequest:
       type: object
@@ -288,6 +314,14 @@ components:
           description: PKCE code verifier
         redirect_uri:
           type: string
+
+    NativeGoogleCodeRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          description: Server authorization code returned by native Google Sign-In
 
     AuthResponse:
       type: object

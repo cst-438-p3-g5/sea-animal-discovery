@@ -21,7 +21,7 @@ flowchart LR
     google & github -- "Authorization code" --> web & android
 
     web -- "POST /auth/github or /auth/google" --> api
-    android -- "POST /auth/github or /auth/google" --> api
+    android -- "POST /auth/github or /auth/google/native" --> api
     api -- "Exchange code and verify identity" --> google & github
     api -- "Return app JWT" --> web & android
 
@@ -56,7 +56,7 @@ sequenceDiagram
     User->>Client: Choose sign in
     Client->>OAuth: Authorization Code + PKCE
     OAuth-->>Client: Authorization code
-    Client->>API: POST /auth/github or /auth/google
+    Client->>API: POST /auth/github, /auth/google, or /auth/google/native
     API->>OAuth: Exchange code and verify identity
     OAuth-->>API: Verified user identity
     API-->>Client: App JWT

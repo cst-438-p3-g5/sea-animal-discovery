@@ -1,9 +1,9 @@
 import { Link } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { OceanBackground, OceanCard, OceanButton, OceanHeader } from '@/components/ocean-ui';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 
 const discoverySteps = [
   {
@@ -25,50 +25,40 @@ const discoverySteps = [
 
 export default function ExploreScreen() {
   return (
-    <ScrollView
-      style={styles.scrollView}
-      contentContainerStyle={styles.contentContainer}
-      showsVerticalScrollIndicator={false}>
-      <View style={styles.content}>
-        <ThemedView type="backgroundElement" style={styles.hero}>
-          <ThemedText type="smallBold" themeColor="textSecondary">
-            YOUR OCEAN GUIDE
-          </ThemedText>
-          <ThemedText type="subtitle" accessibilityRole="header">
-            Make every discovery count.
-          </ThemedText>
-          <ThemedText themeColor="textSecondary" style={styles.heroText}>
-            Sea Animal Discovery turns curiosity into a simple path from first sighting to a
-            better understanding of ocean life.
-          </ThemedText>
-          <Link href="/species" asChild>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="Browse the species catalog"
-              style={({ pressed }) => [styles.primaryAction, pressed && styles.pressed]}>
-              <ThemedView type="backgroundSelected" style={styles.primaryActionSurface}>
-                <ThemedText type="smallBold">Browse the catalog →</ThemedText>
-              </ThemedView>
-            </Pressable>
-          </Link>
-        </ThemedView>
+    <OceanBackground>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentContainer}
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.content}>
+          <OceanCard style={styles.hero}>
+            <OceanHeader
+              eyebrow="YOUR OCEAN GUIDE"
+              title="Make every discovery count."
+              subtitle="Sea Animal Discovery turns curiosity into a simple path from first sighting to a better understanding of ocean life."
+            />
+            <Link href="/species" asChild>
+              <OceanButton label="Browse the catalog →" onPress={() => undefined} />
+            </Link>
+          </OceanCard>
 
-        <View style={styles.section}>
-          <ThemedText type="default" style={styles.sectionTitle}>
-            A simple way to explore
-          </ThemedText>
-          {discoverySteps.map((step) => (
-            <ThemedView key={step.number} type="backgroundElement" style={styles.stepCard}>
-              <ThemedText type="smallBold" themeColor="textSecondary">{step.number}</ThemedText>
-              <View style={styles.stepCopy}>
-                <ThemedText type="default" style={styles.stepTitle}>{step.title}</ThemedText>
-                <ThemedText themeColor="textSecondary">{step.description}</ThemedText>
-              </View>
-            </ThemedView>
-          ))}
+          <View style={styles.section}>
+            <ThemedText type="default" style={styles.sectionTitle}>
+              A simple way to explore
+            </ThemedText>
+            {discoverySteps.map((step) => (
+              <OceanCard key={step.number} style={styles.stepCard}>
+                <ThemedText type="smallBold" themeColor="textSecondary">{step.number}</ThemedText>
+                <View style={styles.stepCopy}>
+                  <ThemedText type="default" style={styles.stepTitle}>{step.title}</ThemedText>
+                  <ThemedText themeColor="textSecondary">{step.description}</ThemedText>
+                </View>
+              </OceanCard>
+            ))}
+          </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </OceanBackground>
   );
 }
 
@@ -82,18 +72,9 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.four },
   hero: { padding: Spacing.four, borderRadius: Spacing.four, gap: Spacing.two },
   heroText: { fontSize: 17, lineHeight: 25 },
-  primaryAction: {
-    alignSelf: 'flex-start',
-  },
-  primaryActionSurface: {
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.four,
-  },
   section: { gap: Spacing.two },
   sectionTitle: { fontWeight: '700', marginBottom: Spacing.one },
   stepCard: { flexDirection: 'row', gap: Spacing.three, padding: Spacing.three, borderRadius: Spacing.three },
   stepCopy: { flex: 1, gap: Spacing.one },
   stepTitle: { fontWeight: '700' },
-  pressed: { opacity: 0.7 },
 });
