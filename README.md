@@ -7,7 +7,24 @@ Sea Animal Discovery is a web and mobile app for exploring sea animals and recor
 ```bash
 git clone https://github.com/cst-438-p3-g5/sea-animal-discovery.git
 cd sea-animal-discovery
+```
+
+macOS/Linux/Git Bash:
+
+```bash
 cp .env.example .env
+```
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Windows Command Prompt:
+
+```cmd
+copy .env.example .env
 ```
 
 Generate a local JWT signing key with the command below, then replace the commented `# JWT_SECRET=` line in `.env` with `JWT_SECRET=` followed by the generated value:
@@ -54,7 +71,27 @@ From the repository root, copy the Expo example environment file and start the a
 
 ```bash
 cd app/sea-animal-discovery
+```
+
+macOS/Linux/Git Bash:
+
+```bash
 cp .env.example .env
+```
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Windows Command Prompt:
+
+```cmd
+copy .env.example .env
+```
+
+```bash
 npm ci
 npx expo start
 ```
