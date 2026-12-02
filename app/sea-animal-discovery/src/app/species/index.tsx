@@ -94,6 +94,7 @@ const styles = StyleSheet.create({
   list: {
     width: '100%',
     maxWidth: MaxContentWidth,
+    alignSelf: 'center',
     padding: Spacing.three,
     gap: Spacing.two,
     paddingTop: Platform.select({ web: Spacing.six + Spacing.three }) ?? Spacing.three,
@@ -101,6 +102,8 @@ const styles = StyleSheet.create({
   },
   header: { alignItems: 'center', gap: Spacing.one, paddingBottom: Spacing.two },
   searchInput: {
+    width: '100%',
+    maxWidth: 520,
     borderWidth: 1,
     borderColor: '#8a8d91',
     borderRadius: Spacing.three,

@@ -1,4 +1,4 @@
-import { Alert, Button, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { useState } from 'react';
 
 import { deleteAccount, type User } from '@/auth/api';
@@ -72,7 +72,13 @@ export function AuthStatus() {
           disabled={busy}
           onPress={() => { auth.signOut(); setMessage(''); }}
         />
-        <Button title="Delete account" color="#b00020" disabled={busy} onPress={confirmDelete} />
+        <OceanButton
+          label="Delete account"
+          variant="danger"
+          compact
+          disabled={busy}
+          onPress={confirmDelete}
+        />
       </View>
       {!!message && <ThemedText accessibilityLiveRegion="polite" style={styles.message}>{message}</ThemedText>}
     </OceanCard>
