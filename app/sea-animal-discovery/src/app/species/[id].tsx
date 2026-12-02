@@ -1,14 +1,12 @@
 import { Link, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useCallback } from 'react';
+import { Platform, ScrollView, StyleSheet } from 'react-native';
 
-import { useAuth } from '@/auth/context';
-import { OceanButton, OceanCard, OceanHeader } from '@/components/ocean-ui';
 import { StateMessage } from '@/components/state-message';
+import { SightingForm } from '@/components/sighting-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { useLoad } from '@/hooks/use-load';
 import { getSpecies, type Species } from '@/species/api';
 
@@ -45,78 +43,8 @@ function Profile({ species }: { species: Species }) {
       <Section title="How to identify it" body={species.identification_details} />
       <Section title="Where it lives" body={species.habitat} />
       <Section title="Conservation" body={species.conservation_information} />
-      <SightingComposer species={species} />
+      <SightingForm speciesId={species.id} />
     </ThemedView>
-  );
-}
-
-/*
- * UI-only prototype plan:
- * - Validate the date and notes in the client before submitting.
- * - POST { species_id, sighting_date, notes } to /sightings.
- * - Replace the local confirmation with API loading, success, and Problem Details states.
- * - Require an authenticated session before allowing a sighting to be saved.
- */
-function SightingComposer({ species }: { species: Species }) {
-  const { session } = useAuth();
-  const theme = useTheme();
-  const [date, setDate] = useState('');
-  const [notes, setNotes] = useState('');
-  const [savedPreview, setSavedPreview] = useState(false);
-
-  if (!session) {
-    return (
-      <OceanCard style={styles.sightingCard}>
-        <OceanHeader
-          eyebrow="SAVE A DISCOVERY"
-          title="Record a sighting"
-          subtitle={`Sign in to save your ${species.common_name} discovery to My Sightings.`}
-        />
-        <Link href="/" asChild>
-          <OceanButton label="Sign in to continue" onPress={() => undefined} />
-        </Link>
-      </OceanCard>
-    );
-  }
-
-  return (
-    <OceanCard selected style={styles.sightingCard}>
-      <OceanHeader
-        eyebrow="SAVE A DISCOVERY"
-        title="Record a sighting"
-        subtitle={`Add the date and a note about this ${species.common_name}.`}
-      />
-      <View style={styles.formFields}>
-        <TextInput
-          accessibilityLabel="Sighting date"
-          placeholder="Sighting date (YYYY-MM-DD)"
-          placeholderTextColor={theme.textSecondary}
-          value={date}
-          onChangeText={setDate}
-          style={[styles.input, { color: theme.text, borderColor: theme.textSecondary }]}
-        />
-        <TextInput
-          accessibilityLabel="Sighting notes"
-          placeholder="What did you notice? (optional)"
-          placeholderTextColor={theme.textSecondary}
-          value={notes}
-          onChangeText={setNotes}
-          multiline
-          numberOfLines={4}
-          style={[styles.input, styles.notesInput, { color: theme.text, borderColor: theme.textSecondary }]}
-        />
-      </View>
-      <OceanButton
-        label={savedPreview ? 'Sighting saved in preview' : 'Save sighting'}
-        onPress={() => setSavedPreview(true)}
-        disabled={savedPreview}
-      />
-      {savedPreview && (
-        <ThemedText themeColor="textSecondary">
-          UI preview complete. The API save will be connected next.
-        </ThemedText>
-      )}
-    </OceanCard>
   );
 }
 
@@ -144,8 +72,4 @@ const styles = StyleSheet.create({
   profile: { width: '100%', minWidth: 0, gap: Spacing.three },
   section: { width: '100%', minWidth: 0, padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.one },
   sectionBody: { flexShrink: 1 },
-  sightingCard: { gap: Spacing.two },
-  formFields: { gap: Spacing.two },
-  input: { width: '100%', minHeight: 48, borderWidth: 1, borderRadius: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, fontSize: 16 },
-  notesInput: { minHeight: 112, textAlignVertical: 'top' },
 });

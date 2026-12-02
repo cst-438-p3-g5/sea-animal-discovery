@@ -87,6 +87,11 @@ export function HomeDashboard() {
 
         <View style={styles.actions}>
           <DashboardLink
+            href="/species"
+            title="Record a sighting"
+            description="Choose a species, then save the date and notes from its profile."
+          />
+          <DashboardLink
             href="/sightings"
             title="My sightings"
             description="Review your saved discoveries and keep your records accurate."

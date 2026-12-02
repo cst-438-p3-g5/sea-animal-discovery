@@ -46,11 +46,12 @@ export function OceanButton({
 }: {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   disabled?: boolean;
   compact?: boolean;
 }) {
   const theme = useTheme();
+  const isDanger = variant === 'danger';
   const surface: ThemeColor = variant === 'primary'
     ? 'primary'
     : variant === 'secondary'
@@ -64,10 +65,12 @@ export function OceanButton({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.button, compact && styles.compactButton, pressed && styles.pressed]}>
-      <ThemedView type={surface} style={[styles.buttonSurface, variant === 'ghost' && styles.ghostButton]}>
+      <ThemedView
+        type={surface}
+        style={[styles.buttonSurface, variant === 'ghost' && styles.ghostButton, isDanger && styles.dangerButton]}>
         <ThemedText
           type="smallBold"
-          style={{ color: variant === 'primary' ? '#FFFFFF' : theme.primary }}>
+          style={{ color: variant === 'primary' || isDanger ? '#FFFFFF' : theme.primary }}>
           {label}
         </ThemedText>
       </ThemedView>
@@ -124,6 +127,7 @@ const styles = StyleSheet.create({
   compactButton: { width: 'auto', minWidth: 96 },
   buttonSurface: { alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: Spacing.four, borderRadius: Spacing.four },
   ghostButton: { borderWidth: 1, borderColor: '#5D9EAA' },
+  dangerButton: { backgroundColor: '#B00020' },
   pressed: { opacity: 0.72 },
   header: { gap: Spacing.two },
   centerHeader: { width: '100%', alignItems: 'center' },
