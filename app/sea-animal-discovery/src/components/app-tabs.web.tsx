@@ -2,26 +2,26 @@ import { Tabs, TabList, TabSlot, TabTrigger } from 'expo-router/ui';
 import { StyleSheet } from 'react-native';
 
 import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
+import { useTheme } from '@/hooks/use-theme';
 
 export default function AppTabs() {
+  const theme = useTheme();
+
   return (
     <Tabs>
-      <ThemedView type="backgroundElement" style={styles.navShell}>
-        <ThemedText type="smallBold" themeColor="primary" style={styles.brand}>SEA ANIMAL DISCOVERY</ThemedText>
-        <TabList style={styles.tabList}>
-          <TabTrigger name="home" href="/" style={styles.tabTrigger}>
-            <ThemedText type="smallBold">Discover</ThemedText>
-          </TabTrigger>
-          <TabTrigger name="species" href="/species" style={styles.tabTrigger}>
-            <ThemedText type="smallBold">Species</ThemedText>
-          </TabTrigger>
-          <TabTrigger name="explore" href="/explore" style={styles.tabTrigger}>
-            <ThemedText type="smallBold">Explore</ThemedText>
-          </TabTrigger>
-        </TabList>
-      </ThemedView>
       <TabSlot style={styles.slot} />
+      <TabList style={[styles.navShell, { backgroundColor: theme.backgroundElement }]}>
+        <ThemedText type="smallBold" themeColor="primary" style={styles.brand}>SEA ANIMAL DISCOVERY</ThemedText>
+        <TabTrigger name="index" href="/" style={styles.tabTrigger}>
+          <ThemedText type="smallBold">Discover</ThemedText>
+        </TabTrigger>
+        <TabTrigger name="species" href="/species" style={styles.tabTrigger}>
+          <ThemedText type="smallBold">Species</ThemedText>
+        </TabTrigger>
+        <TabTrigger name="sightings" href="/sightings" style={styles.tabTrigger}>
+          <ThemedText type="smallBold">My Sightings</ThemedText>
+        </TabTrigger>
+      </TabList>
     </Tabs>
   );
 }

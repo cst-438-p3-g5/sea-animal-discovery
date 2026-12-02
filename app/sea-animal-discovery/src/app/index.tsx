@@ -37,6 +37,7 @@ export default function HomeScreen() {
                     eyebrow="WELCOME ABOARD"
                     title="Choose your way in"
                     subtitle="Sign in to save your discoveries and continue exploring."
+                    align="center"
                   />
                 </View>
                 <View style={styles.providers}>
@@ -59,7 +60,7 @@ const styles = StyleSheet.create({
   accountBar: { paddingHorizontal: 24, paddingTop: 12 },
   signInScroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   signInContent: { width: '100%', maxWidth: 560, alignSelf: 'center', alignItems: 'center', gap: 24, paddingVertical: 32 },
-  signInCard: { width: '100%', gap: 24 },
-  signInHeading: { gap: 8 },
-  providers: { gap: 14 },
+  signInCard: { width: '100%', alignItems: 'center', gap: 24 },
+  signInHeading: { width: '100%', gap: 8 },
+  providers: { width: '100%', alignItems: 'center', gap: 14 },
 });

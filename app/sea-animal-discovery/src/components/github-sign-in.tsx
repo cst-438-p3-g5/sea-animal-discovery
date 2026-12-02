@@ -69,6 +69,6 @@ export function GithubSignIn() {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 12, width: '100%', maxWidth: 420 },
+  container: { alignSelf: 'center', gap: 12, width: '100%', maxWidth: 420 },
   centered: { textAlign: 'center' },
 });

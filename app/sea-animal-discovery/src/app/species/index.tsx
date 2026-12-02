@@ -42,6 +42,7 @@ export default function SpeciesCatalogScreen() {
                 eyebrow="THE CATALOG"
                 title="Meet the species"
                 subtitle={`${state.data.length} species to discover. Search by name, habitat, or identification detail.`}
+                align="center"
               />
               <TextInput
                 accessibilityLabel="Search species"
@@ -74,7 +75,7 @@ function SpeciesRow({ species, textColor }: { species: Species; textColor: strin
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={`${species.common_name}. Open profile.`}
-        style={({ pressed }) => pressed && styles.pressed}>
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
         <OceanCard style={styles.card}>
           <ThemedText type="default" style={styles.name}>
             {species.common_name}
@@ -98,7 +99,7 @@ const styles = StyleSheet.create({
     paddingTop: Platform.select({ web: Spacing.six + Spacing.three }) ?? Spacing.three,
     paddingBottom: BottomTabInset + Spacing.three,
   },
-  header: { gap: Spacing.one, paddingBottom: Spacing.two },
+  header: { alignItems: 'center', gap: Spacing.one, paddingBottom: Spacing.two },
   searchInput: {
     borderWidth: 1,
     borderColor: '#8a8d91',
@@ -108,7 +109,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
     fontSize: 16,
   },
-  card: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.one },
+  row: { width: '100%', minWidth: 0 },
+  card: { width: '100%', minWidth: 0, padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.one },
   noResults: { padding: Spacing.four, borderRadius: Spacing.three, gap: Spacing.one },
   name: { fontWeight: 700 },
   pressed: { opacity: 0.7 },

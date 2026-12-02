@@ -70,7 +70,7 @@ export function TestUserSignIn() {
 }
 
 const styles = StyleSheet.create({
-  container: { width: '100%', maxWidth: 420, gap: 12, alignItems: 'center' },
+  container: { alignSelf: 'center', width: '100%', maxWidth: 420, gap: 12, alignItems: 'stretch' },
   heading: { textAlign: 'center' },
   input: {
     width: '100%',

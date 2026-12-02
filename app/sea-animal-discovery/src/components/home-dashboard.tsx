@@ -1,5 +1,6 @@
 import { Link } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/auth/context';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -11,6 +12,18 @@ import { ThemedText } from './themed-text';
 export function HomeDashboard() {
   const { session } = useAuth();
   const { state } = useLoad(listSpecies);
+  const featuredSpecies = state.status === 'success' ? state.data.slice(0, 3) : [];
+  const [featuredIndex, setFeaturedIndex] = useState(0);
+
+  useEffect(() => {
+    if (featuredSpecies.length < 2) return;
+
+    const rotation = setInterval(() => {
+      setFeaturedIndex((current) => (current + 1) % featuredSpecies.length);
+    }, 5000);
+
+    return () => clearInterval(rotation);
+  }, [featuredSpecies.length]);
 
   if (!session) return null;
 
@@ -49,15 +62,18 @@ export function HomeDashboard() {
               </Pressable>
             </Link>
           </View>
-          {state.status === 'success' && state.data.length > 0 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.featuredList}>
-              {state.data.slice(0, 3).map((species) => (
-                <FeaturedSpeciesCard key={species.id} species={species} />
+          {featuredSpecies.length > 0 && (
+            <FeaturedSpeciesCarousel
+              species={featuredSpecies}
+              activeIndex={featuredIndex % featuredSpecies.length}
+              onPrevious={() => setFeaturedIndex((current) => (
+                (current - 1 + featuredSpecies.length) % featuredSpecies.length
               ))}
-            </ScrollView>
+              onNext={() => setFeaturedIndex((current) => (
+                (current + 1) % featuredSpecies.length
+              ))}
+              onSelect={setFeaturedIndex}
+            />
           )}
           {state.status === 'loading' && (
             <ThemedText themeColor="textSecondary">Loading featured species…</ThemedText>
@@ -71,9 +87,9 @@ export function HomeDashboard() {
 
         <View style={styles.actions}>
           <DashboardLink
-            href="/explore"
-            title="Explore the app"
-            description="Learn how to identify animals and understand their habitats."
+            href="/sightings"
+            title="My sightings"
+            description="Review your saved discoveries and keep your records accurate."
           />
         </View>
 
@@ -96,7 +112,7 @@ function DashboardLink({
   description,
   prominent = false,
 }: {
-  href: '/species' | '/explore';
+  href: '/species' | '/sightings';
   title: string;
   description: string;
   prominent?: boolean;
@@ -116,6 +132,59 @@ function DashboardLink({
         </OceanCard>
       </Pressable>
     </Link>
+  );
+}
+
+function FeaturedSpeciesCarousel({
+  species,
+  activeIndex,
+  onPrevious,
+  onNext,
+  onSelect,
+}: {
+  species: Species[];
+  activeIndex: number;
+  onPrevious: () => void;
+  onNext: () => void;
+  onSelect: (index: number) => void;
+}) {
+  const activeSpecies = species[activeIndex];
+
+  return (
+    <View style={styles.featuredCarousel}>
+      <FeaturedSpeciesCard species={activeSpecies} />
+      {species.length > 1 && (
+        <View style={styles.carouselControls}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Show previous featured species"
+            onPress={onPrevious}
+            style={styles.carouselButton}>
+            <ThemedText type="smallBold" themeColor="primary">←</ThemedText>
+          </Pressable>
+          <View style={styles.carouselPages}>
+            {species.map((item, index) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Show ${item.common_name}`}
+                accessibilityState={{ selected: index === activeIndex }}
+                onPress={() => onSelect(index)}
+                style={styles.pageButton}>
+                <View style={[styles.pageDot, index === activeIndex && styles.activePageDot]} />
+              </Pressable>
+            ))}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Show next featured species"
+            onPress={onNext}
+            style={styles.carouselButton}>
+            <ThemedText type="smallBold" themeColor="primary">→</ThemedText>
+          </Pressable>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -156,9 +225,15 @@ const styles = StyleSheet.create({
   section: { gap: Spacing.two },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontWeight: '700' },
-  featuredList: { gap: Spacing.two },
-  featuredCard: { width: 220, borderRadius: Spacing.three },
+  featuredCarousel: { width: '100%', minWidth: 0, gap: Spacing.one },
+  featuredCard: { width: '100%', minWidth: 0, borderRadius: Spacing.three },
   featuredCardContent: { minHeight: 190, padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
+  carouselControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  carouselButton: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  carouselPages: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  pageButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  pageDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#8ABCC4' },
+  activePageDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#087E8B' },
   actions: { gap: Spacing.three },
   action: { borderRadius: Spacing.three },
   actionCard: { padding: Spacing.four, borderRadius: Spacing.three, gap: Spacing.two },
