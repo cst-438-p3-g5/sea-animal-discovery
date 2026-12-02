@@ -14,7 +14,10 @@ Press `w` for web, `a` for Android, or `i` for the iOS simulator on macOS. The `
 
 When the API is running with the local Docker Compose profile, `.env.example` enables a username/password form below GitHub sign-in. Use username `testuser` and password `tidepool123`. This seeded account is for local development only.
 
-GitHub sign-in setup is documented in [docs/github-sign-in.md](../../docs/github-sign-in.md). Google sign-in is not configured yet.
+GitHub sign-in setup is documented in [docs/github-sign-in.md](../../docs/github-sign-in.md),
+and Google web/Android sign-in setup is documented in
+[docs/google-sign-in.md](../../docs/google-sign-in.md). Both providers use the
+same PKCE flow and app session after sign-in.
 
 ## Checks
 

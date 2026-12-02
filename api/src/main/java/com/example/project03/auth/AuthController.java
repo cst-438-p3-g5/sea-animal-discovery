@@ -27,6 +27,12 @@ public class AuthController {
                 .body(auth.signInGoogle(request.code(), request.code_verifier(), request.redirect_uri()));
     }
 
+    @PostMapping("/auth/google/native")
+    public ResponseEntity<AuthService.SignInResponse> signInGoogleNative(@RequestBody NativeCodeRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(auth.signInGoogleNative(request.code()));
+    }
+
     @GetMapping("/users/me")
     public ResponseEntity<UserRepository.User> me(@AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(users.find(jwt.getSubject()));
@@ -39,4 +45,5 @@ public class AuthController {
     }
 
     public record CodeRequest(String code, String code_verifier, String redirect_uri) {}
+    public record NativeCodeRequest(String code) {}
 }

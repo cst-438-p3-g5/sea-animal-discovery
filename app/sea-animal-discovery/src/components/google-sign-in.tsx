@@ -1,70 +1,67 @@
-import { CodeChallengeMethod, makeRedirectUri, ResponseType, useAuthRequest } from 'expo-auth-session';
-import * as Crypto from 'expo-crypto';
-import * as WebBrowser from 'expo-web-browser';
-import { Platform, Button, View } from 'react-native';
-import { useState } from 'react';
+import { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } from '@react-native-google-signin/google-signin';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { exchangeGoogleCode } from '@/auth/api';
+import { exchangeGoogleNativeCode } from '@/auth/api';
 import { useAuth } from '@/auth/context';
+import { OceanButton } from './ocean-ui';
 import { ThemedText } from './themed-text';
 
-WebBrowser.maybeCompleteAuthSession();
-
-const discovery = { authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth' };
-const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
-  ?? process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? '';
-const nativeClientId = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID
-  ?? process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? '';
-const nativeRedirectUri = process.env.EXPO_PUBLIC_GOOGLE_NATIVE_REDIRECT_URI ?? '';
-const clientId = Platform.OS === 'web' ? webClientId : nativeClientId;
-const redirectUri = Platform.OS === 'web'
-  ? process.env.EXPO_PUBLIC_GOOGLE_WEB_REDIRECT_URI ?? ''
-  : nativeRedirectUri || makeRedirectUri({ scheme: 'seaanimaldiscovery', path: 'oauthredirect' });
+const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
 
 export function GoogleSignIn() {
   const auth = useAuth();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [state, setState] = useState(() => Crypto.randomUUID());
-  const [request, , promptAsync] = useAuthRequest({
-    clientId,
-    redirectUri,
-    state,
-    responseType: ResponseType.Code,
-    scopes: ['openid', 'profile', 'email'],
-    usePKCE: true,
-    codeChallengeMethod: CodeChallengeMethod.S256,
-  }, discovery);
+
+  useEffect(() => {
+    if (webClientId) {
+      GoogleSignin.configure({ webClientId, offlineAccess: true });
+    }
+  }, []);
 
   async function signIn() {
-    if (!request?.codeVerifier || busy) return;
+    if (busy || !webClientId) return;
     setBusy(true);
     setMessage('');
     try {
-      const result = await promptAsync();
-      if (result.type === 'success' && result.params.code) {
-        auth.signIn(await exchangeGoogleCode(result.params.code, request.codeVerifier, redirectUri));
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      const result = await GoogleSignin.signIn();
+      if (isSuccessResponse(result)) {
+        if (!result.data.serverAuthCode) {
+          throw new Error('Google did not return a server authorization code.');
+        }
+        auth.signIn(await exchangeGoogleNativeCode(result.data.serverAuthCode));
       } else {
-        setMessage(result.type === 'error' ? 'Google sign-in failed. Please try again.' : 'Sign-in was cancelled.');
+        setMessage('Sign-in was cancelled.');
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Unable to sign in. Please try again.');
+      if (isErrorWithCode(error) && error.code === statusCodes.SIGN_IN_CANCELLED) {
+        setMessage('Sign-in was cancelled.');
+      } else {
+        setMessage(error instanceof Error ? error.message : 'Google sign-in failed. Please try again.');
+      }
     } finally {
       setBusy(false);
-      setState(Crypto.randomUUID());
     }
   }
 
+  if (auth.session) return null;
+
   return (
-    <View style={{ gap: 12, width: '100%', maxWidth: 420 }}>
-      {!auth.session && (
-        <>
-          <ThemedText>Sign in with a verified Google email to get started.</ThemedText>
-          <Button title={busy ? 'Signing in…' : 'Sign in with Google'} disabled={!clientId || !request || busy} onPress={signIn} />
-          {!clientId && <ThemedText>Google sign-in has not been configured.</ThemedText>}
-        </>
-      )}
-      {!!message && <ThemedText accessibilityLiveRegion="polite">{message}</ThemedText>}
+    <View style={styles.container}>
+      <OceanButton
+        label={busy ? 'Signing in…' : 'Continue with Google'}
+        disabled={!webClientId || busy}
+        onPress={signIn}
+      />
+      {!webClientId && <ThemedText style={styles.centered}>Google sign-in has not been configured.</ThemedText>}
+      {!!message && <ThemedText accessibilityLiveRegion="polite" style={styles.centered}>{message}</ThemedText>}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { alignSelf: 'center', gap: 12, width: '100%', maxWidth: 420 },
+  centered: { textAlign: 'center' },
+});

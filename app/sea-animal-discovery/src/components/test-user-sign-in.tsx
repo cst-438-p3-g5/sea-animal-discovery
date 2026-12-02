@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { signInAsTestUser } from '@/auth/api';
 import { useAuth } from '@/auth/context';
+import { OceanButton } from './ocean-ui';
 import { ThemedText } from './themed-text';
+import { useTheme } from '@/hooks/use-theme';
 
 const enabled = process.env.EXPO_PUBLIC_ENABLE_TEST_LOGIN === 'true';
 
 export function TestUserSignIn() {
   const auth = useAuth();
+  const theme = useTheme();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [username, setUsername] = useState('');
@@ -34,7 +37,6 @@ export function TestUserSignIn() {
 
   return (
     <View style={styles.container}>
-      <ThemedText type="subtitle" style={styles.heading}>Test user sign-in</ThemedText>
       <TextInput
         accessibilityLabel="Username"
         autoCapitalize="none"
@@ -42,9 +44,9 @@ export function TestUserSignIn() {
         editable={!busy}
         onChangeText={setUsername}
         placeholder="Username"
-        placeholderTextColor="#666"
+        placeholderTextColor={theme.textSecondary}
         returnKeyType="next"
-        style={styles.input}
+        style={[styles.input, { color: theme.text, borderColor: theme.textSecondary, backgroundColor: theme.background }]}
         value={username}
       />
       <TextInput
@@ -55,50 +57,27 @@ export function TestUserSignIn() {
         onChangeText={setPassword}
         onSubmitEditing={signIn}
         placeholder="Password"
-        placeholderTextColor="#666"
+        placeholderTextColor={theme.textSecondary}
         returnKeyType="done"
         secureTextEntry
-        style={styles.input}
+        style={[styles.input, { color: theme.text, borderColor: theme.textSecondary, backgroundColor: theme.background }]}
         value={password}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: busy }}
-        disabled={busy}
-        onPress={signIn}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-        <ThemedText style={styles.buttonText}>
-          {busy ? 'Signing in…' : 'Sign in'}
-        </ThemedText>
-      </Pressable>
+      <OceanButton label={busy ? 'Signing in…' : 'Sign in'} disabled={busy} onPress={signIn} />
       {!!message && <ThemedText accessibilityLiveRegion="polite" style={styles.heading}>{message}</ThemedText>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { width: '100%', maxWidth: 420, gap: 12, alignItems: 'center' },
+  container: { alignSelf: 'center', width: '100%', maxWidth: 420, gap: 12, alignItems: 'stretch' },
   heading: { textAlign: 'center' },
   input: {
     width: '100%',
     minHeight: 48,
     borderWidth: 1,
-    borderColor: '#fff',
-    borderRadius: 6,
+    borderRadius: 14,
     paddingHorizontal: 12,
-    color: '#fff',
-    backgroundColor: '#111',
+    backgroundColor: 'transparent',
   },
-  button: {
-    minHeight: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#000',
-    borderColor: '#fff',
-    borderWidth: 1,
-    borderRadius: 6,
-    paddingHorizontal: 16,
-  },
-  buttonText: { color: '#fff' },
-  pressed: { opacity: 0.7 },
 });

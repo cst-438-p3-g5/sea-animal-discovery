@@ -3,8 +3,9 @@
 ## Configuration
 
 1. Register a GitHub **OAuth App** in GitHub Settings → Developer settings.
-   For local development, use `http://localhost:8081` for both the homepage and
-   authorization callback URL. Use a separate OAuth App for production.
+   GitHub OAuth Apps support multiple callback URLs. Add
+   `http://localhost:8081` for web and `seaanimaldiscovery:/oauthredirect` for
+   Android/iOS development builds. Use a separate OAuth App for production.
 2. Copy the root `.env.example` to `.env`. Set `GITHUB_CLIENT_ID`,
    `GITHUB_CLIENT_SECRET`, and a random `JWT_SECRET` of at least 32 bytes.
    Generate a signing secret with
@@ -12,21 +13,28 @@
    Keep these secrets on the API server. Compose reads this file; when starting
    Gradle directly, export the same variables into that process's environment.
 3. Copy `app/sea-animal-discovery/.env.example` to `.env` in that same directory.
-   Set `EXPO_PUBLIC_GITHUB_CLIENT_ID` to the same client ID. This ID is public.
-   Never add a client secret or signing secret to any `EXPO_PUBLIC_*` variable.
+   Set `EXPO_PUBLIC_GITHUB_CLIENT_ID` to the same client ID and keep
+   `EXPO_PUBLIC_GITHUB_NATIVE_REDIRECT_URI=seaanimaldiscovery:/oauthredirect`.
+   This ID is public. Never add a client secret or signing secret to any
+   `EXPO_PUBLIC_*` variable.
 4. Run `docker compose up --build` at the repository root. The API initializes
    the `app_user` table in PostgreSQL using `schema.sql` (existing rows survive).
-5. In `app/sea-animal-discovery`, run `npm ci` then `npm run web -- --port 8081`.
-   Open `http://localhost:8081`, allow the sign-in popup, and choose **Sign in with GitHub**.
+5. For web, in `app/sea-animal-discovery`, run `npm ci` then
+   `npm run web -- --port 8081`. Open `http://localhost:8081`, allow the sign-in
+   popup, and choose **Continue with GitHub**.
+6. For Android/iOS, use an Expo development build. Expo Go cannot provide the
+   stable custom scheme required by OAuth callbacks. Run `npx expo run:android`
+   or `npx expo run:ios`, then choose **Continue with GitHub**. The app uses the
+   same PKCE request, API exchange, account model, and post-login screens on
+   native and web.
 
 For production, set `WEB_ORIGIN` to the exact HTTPS web origin (no trailing
-slash), `GITHUB_REDIRECT_URI` and `EXPO_PUBLIC_GITHUB_REDIRECT_URI` to the exact
-same homepage URL registered with GitHub, and `EXPO_PUBLIC_API_URL` to the
-HTTPS API URL. Keep the redirect URL spelling, port, and trailing slash identical
-across GitHub, API, and web configuration. Expo embeds public variables at build
-time; rebuild after changing them. The callback uses the home route so no
-additional static-host rewrite is required. HTTPS or localhost is required for
-browser cryptography. Never log authorization codes, provider tokens, or JWTs.
+slash), set `GITHUB_REDIRECT_URIS` to the comma-separated web and native callback
+URLs registered with GitHub, and set `EXPO_PUBLIC_API_URL` to the HTTPS API URL.
+Keep each redirect URL spelling exact. Expo embeds public variables at build
+time; rebuild after changing them. The web callback uses the home route so no
+additional static-host rewrite is required. Never log authorization codes,
+provider tokens, or JWTs.
 
 ## Flow and API
 
