@@ -51,6 +51,9 @@ export function validateSightingInput(input: SightingInput, today = new Date()) 
 
 export function createSightingApi(apiRequest: SightingRequest) {
   return {
+    listMySightings() {
+      return apiRequest<Sighting[]>('/sightings/me');
+    },
     createSighting(input: SightingInput) {
       return apiRequest<Sighting>('/sightings', {
         method: 'POST',

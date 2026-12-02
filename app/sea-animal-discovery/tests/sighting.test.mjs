@@ -44,3 +44,15 @@ test('createSighting sends the authenticated sighting payload', async () => {
   assert.equal(request.init.method, 'POST');
   assert.deepEqual(JSON.parse(request.init.body), valid);
 });
+
+test('listMySightings requests the signed-in user sightings endpoint', async () => {
+  let request;
+  const api = createSightingApi(async (path, init) => {
+    request = { path, init };
+    return [valid];
+  });
+
+  assert.deepEqual(await api.listMySightings(), [valid]);
+  assert.equal(request.path, '/sightings/me');
+  assert.equal(request.init, undefined);
+});
