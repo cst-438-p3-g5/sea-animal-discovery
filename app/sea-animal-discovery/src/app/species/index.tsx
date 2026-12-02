@@ -1,5 +1,6 @@
 import { Link } from 'expo-router';
-import { FlatList, Platform, Pressable, StyleSheet } from 'react-native';
+import { FlatList, Platform, Pressable, StyleSheet, TextInput } from 'react-native';
+import { useState } from 'react';
 
 import { StateMessage } from '@/components/state-message';
 import { ThemedText } from '@/components/themed-text';
@@ -12,6 +13,14 @@ import { useTheme } from '@/hooks/use-theme';
 export default function SpeciesCatalogScreen() {
   const theme = useTheme();
   const { state, retry } = useLoad(listSpecies);
+  const [query, setQuery] = useState('');
+
+  const visibleSpecies = state.status === 'success'
+    ? state.data.filter((species) =>
+      `${species.common_name} ${species.habitat} ${species.identification_details}`
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()))
+    : [];
 
   return (
     <ThemedView style={styles.screen}>
@@ -24,7 +33,7 @@ export default function SpeciesCatalogScreen() {
       )}
       {state.status === 'success' && state.data.length > 0 && (
         <FlatList
-          data={state.data}
+          data={visibleSpecies}
           keyExtractor={(species) => species.id}
           contentContainerStyle={styles.list}
           ListHeaderComponent={
@@ -34,6 +43,22 @@ export default function SpeciesCatalogScreen() {
               </ThemedText>
               <ThemedText themeColor="textSecondary">
                 {state.data.length} species to discover. Select one to see its profile.
+              </ThemedText>
+              <TextInput
+                accessibilityLabel="Search species"
+                placeholder="Search by name or habitat"
+                placeholderTextColor={theme.textSecondary}
+                value={query}
+                onChangeText={setQuery}
+                style={[styles.searchInput, { color: theme.text }]}
+              />
+            </ThemedView>
+          }
+          ListEmptyComponent={
+            <ThemedView style={styles.noResults}>
+              <ThemedText type="default" style={styles.name}>No species found</ThemedText>
+              <ThemedText themeColor="textSecondary">
+                Try a different name, habitat, or identification term.
               </ThemedText>
             </ThemedView>
           }
@@ -75,7 +100,17 @@ const styles = StyleSheet.create({
     paddingBottom: BottomTabInset + Spacing.three,
   },
   header: { gap: Spacing.one, paddingBottom: Spacing.two },
+  searchInput: {
+    borderWidth: 1,
+    borderColor: '#8a8d91',
+    borderRadius: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    marginTop: Spacing.two,
+    fontSize: 16,
+  },
   card: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.one },
+  noResults: { padding: Spacing.four, borderRadius: Spacing.three, gap: Spacing.one },
   name: { fontWeight: 700 },
   pressed: { opacity: 0.7 },
 });
