@@ -1,5 +1,5 @@
 package com.example.project03.auth;
-
+import java.util.List;
 import java.util.UUID;
 import java.util.Locale;
 import org.springframework.dao.DuplicateKeyException;
@@ -74,4 +74,18 @@ public class UserRepository {
     }
 
     public record User(String id, String email, String display_name) {}
+
+        /** Returns true only when the account exists and its stored role is "admin". */
+    public boolean isAdmin(String id) {
+        return jdbc.sql("SELECT role FROM app_user WHERE id = :id").param("id", id)
+                .query(String.class).optional().map("admin"::equals).orElse(false);
+    }
+
+    /** Lists every user with their stored role, ordered by email so the order is stable. */
+    public List<AdminUser> findAllWithRole() {
+        return jdbc.sql("SELECT id, email, display_name, role FROM app_user ORDER BY email")
+                .query(AdminUser.class).list();
+    }
+
+    public record AdminUser(String id, String email, String display_name, String role) {}
 }

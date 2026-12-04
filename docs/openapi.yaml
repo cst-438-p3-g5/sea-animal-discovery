@@ -20,6 +20,8 @@ tags:
     description: Species catalog (PRD-4)
   - name: sightings
     description: Record, view, edit, and delete sightings (PRD-3, PRD-5, PRD-6)
+  - name: admin
+    description: Administrator-only actions; the admin role is checked on the server
 
 security:
   - bearerAuth: []
@@ -270,6 +272,29 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /admin/users:
+    get:
+      tags: [admin]
+      summary: List all users (admin only)
+      description: |
+        Returns every user with their role. The server checks the caller's role
+        in the database on every request. A caller who is not an administrator
+        receives 403 and nothing is changed.
+      operationId: listUsers
+      responses:
+        '200':
+          description: All users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminRequired'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -413,6 +438,25 @@ components:
           type: string
           maxLength: 500
 
+    AdminUser:
+      type: object
+      required: [id, email, display_name, role]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+
+    Role:
+      type: string
+      enum: [user, admin]
+      description: Stored in app_user.role. New accounts default to user.
+
     ProblemDetails:
       type: object
       description: RFC 9457 Problem Details. See docs/problem-details.md.
@@ -520,3 +564,15 @@ components:
             status: 404
             detail: No species with id sp-999.
             instance: /species/sp-999
+    AdminRequired:
+      description: The caller is not an administrator. Nothing is changed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: /problems/forbidden
+            title: Forbidden
+            status: 403
+            detail: Administrator access is required.
+            instance: /admin/users
