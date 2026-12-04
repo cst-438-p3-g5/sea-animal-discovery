@@ -13,6 +13,9 @@ CREATE TABLE IF NOT EXISTS app_user (
 ALTER TABLE app_user ALTER COLUMN github_id DROP NOT NULL;
 ALTER TABLE app_user ADD COLUMN IF NOT EXISTS provider VARCHAR(32);
 ALTER TABLE app_user ADD COLUMN IF NOT EXISTS provider_id VARCHAR(320);
+ALTER TABLE app_user ADD COLUMN IF NOT EXISTS role VARCHAR(16) NOT NULL DEFAULT 'user';
+ALTER TABLE app_user DROP CONSTRAINT IF EXISTS app_user_role_check;
+ALTER TABLE app_user ADD CONSTRAINT app_user_role_check CHECK (role IN ('user', 'admin'));
 UPDATE app_user SET provider = 'github', provider_id = github_id
 WHERE provider IS NULL AND github_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS app_user_provider_identity_key

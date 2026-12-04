@@ -211,6 +211,25 @@ Keep a text log of each command and its result. If a step blocks you, file a sep
 
 If everything works, file one issue labeled `onboarding` saying the run was successful. Include the commands you ran, test results, operating system, and Docker version. If you host, acknowledge each issue filed against this repository before class ends by assigning an owner or replying with a plan.
 
+## Make a user an administrator
+
+New accounts always start with the `user` role, and no API endpoint promotes anyone. An existing administrator or the database owner changes a role directly in PostgreSQL. The person must have signed in at least once so their account exists.
+
+```sql
+UPDATE app_user SET role = 'admin' WHERE email = 'person@example.com';
+```
+
+Replace `person@example.com` with the email stored on the account, in lowercase. To remove admin access, run the same statement with `role = 'user'`. The change takes effect on the person's next request, because the server reads the role from the database each time. They do not need to sign out.
+
+**Local Docker database.** With the stack running, list the accounts and then promote one:
+
+```bash
+docker compose exec db psql -U project03 -d project03 -c "SELECT email, role FROM app_user;"
+docker compose exec db psql -U project03 -d project03 -c "UPDATE app_user SET role = 'admin' WHERE email = 'person@example.com';"
+```
+
+**Production (Supabase).** Open the project in the Supabase dashboard, go to **SQL Editor**, and run the `UPDATE` statement above. The teammate who owns the Supabase project does this.
+
 ## Stop the stack
 
 Stop the foreground `docker compose up` with Ctrl+C, then run:
