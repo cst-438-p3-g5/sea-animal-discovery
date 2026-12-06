@@ -69,8 +69,13 @@ public class UserRepository {
     }
 
     /** Deletes the account; the database cascades removal to personal sightings. */
-    public void delete(String id) {
-        jdbc.sql("DELETE FROM app_user WHERE id = :id").param("id", id).update();
+    public boolean delete(String id) {
+        return jdbc.sql("DELETE FROM app_user WHERE id = :id").param("id", id).update() > 0;
+    }
+
+    public boolean exists(String id) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM app_user WHERE id = :id)")
+                .param("id", id).query(Boolean.class).single();
     }
 
     public record User(String id, String email, String display_name) {}

@@ -21,6 +21,9 @@ export default function AppTabs() {
         <TabTrigger name="sightings" href="/sightings" style={styles.tabTrigger}>
           <ThemedText type="smallBold">My Sightings</ThemedText>
         </TabTrigger>
+        <TabTrigger name="admin" href="/admin" style={styles.tabTrigger}>
+          <ThemedText type="smallBold">Admin</ThemedText>
+        </TabTrigger>
       </TabList>
     </Tabs>
   );
