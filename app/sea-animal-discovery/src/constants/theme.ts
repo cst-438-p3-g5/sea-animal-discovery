@@ -14,7 +14,7 @@ export const Colors = {
     backgroundElement: '#D6F0F3',
     backgroundSelected: '#B9E3EA',
     textSecondary: '#3E6975',
-    primary: '#006A75',
+    primary: '#05606A', 
     accent: '#F2A65A',
   },
   dark: {

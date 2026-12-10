@@ -57,6 +57,11 @@ public class SightingRepository {
         jdbc.sql("DELETE FROM sighting WHERE id = :id").param("id", id).update();
     }
 
+    public int deleteByIdAndUserId(String id, String userId) {
+        return jdbc.sql("DELETE FROM sighting WHERE id = :id AND user_id = :user")
+                .param("id", id).param("user", userId).update();
+    }
+
     /** JSON names match docs/openapi.yaml. */
     public record Sighting(String id, String user_id, String species_id,
                            LocalDate sighting_date, String notes) {}

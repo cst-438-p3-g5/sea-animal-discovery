@@ -4,8 +4,25 @@ The Expo client lives here. For the API, database, and full onboarding instructi
 
 ## Run locally
 
+macOS/Linux/Git Bash:
+
 ```bash
 cp .env.example .env
+```
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Windows Command Prompt:
+
+```cmd
+copy .env.example .env
+```
+
+```bash
 npm ci
 npx expo start
 ```

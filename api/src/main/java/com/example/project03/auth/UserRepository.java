@@ -1,5 +1,5 @@
 package com.example.project03.auth;
-
+import java.util.List;
 import java.util.UUID;
 import java.util.Locale;
 import org.springframework.dao.DuplicateKeyException;
@@ -69,9 +69,28 @@ public class UserRepository {
     }
 
     /** Deletes the account; the database cascades removal to personal sightings. */
-    public void delete(String id) {
-        jdbc.sql("DELETE FROM app_user WHERE id = :id").param("id", id).update();
+    public boolean delete(String id) {
+        return jdbc.sql("DELETE FROM app_user WHERE id = :id").param("id", id).update() > 0;
+    }
+
+    public boolean exists(String id) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM app_user WHERE id = :id)")
+                .param("id", id).query(Boolean.class).single();
     }
 
     public record User(String id, String email, String display_name) {}
+
+        /** Returns true only when the account exists and its stored role is "admin". */
+    public boolean isAdmin(String id) {
+        return jdbc.sql("SELECT role FROM app_user WHERE id = :id").param("id", id)
+                .query(String.class).optional().map("admin"::equals).orElse(false);
+    }
+
+    /** Lists every user with their stored role, ordered by email so the order is stable. */
+    public List<AdminUser> findAllWithRole() {
+        return jdbc.sql("SELECT id, email, display_name, role FROM app_user ORDER BY email")
+                .query(AdminUser.class).list();
+    }
+
+    public record AdminUser(String id, String email, String display_name, String role) {}
 }
