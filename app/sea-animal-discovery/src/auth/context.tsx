@@ -1,10 +1,11 @@
 import { createContext, PropsWithChildren, useContext, useState } from 'react';
-import { apiRequest, Session } from './api';
+import { apiRequest, Session, User } from './api';
 
 type Auth = {
   session: Session | null;
   signIn: (session: Session) => void;
   signOut: () => void;
+  updateUser: (user: User) => void;
   request: <T>(path: string, init?: RequestInit) => Promise<T>;
 };
 const AuthContext = createContext<Auth | null>(null);
@@ -17,6 +18,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       session,
       signIn: setSession,
       signOut: () => setSession(null),
+      updateUser: (user: User) => setSession((current) => current && { ...current, user }),
       request: <T,>(path: string, init?: RequestInit) => apiRequest<T>(path, session?.access_token, init),
     }}>
       {children}

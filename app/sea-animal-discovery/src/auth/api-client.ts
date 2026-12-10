@@ -1,6 +1,16 @@
 export type User = { id: string; email: string; display_name: string };
 export type Session = { access_token: string; token_type: 'Bearer'; user: User };
 
+export const MAX_DISPLAY_NAME = 50;
+
+/** Returns an error message for an invalid display name, or null when it can be saved. */
+export function validateDisplayName(name: string) {
+  const trimmed = name.trim();
+  if (!trimmed) return 'Enter a display name.';
+  if (trimmed.length > MAX_DISPLAY_NAME) return `Use ${MAX_DISPLAY_NAME} characters or fewer.`;
+  return null;
+}
+
 export type ApiRequest = <T>(path: string, token?: string, init?: RequestInit) => Promise<T>;
 
 export function createApiClient(apiUrl: string) {
@@ -48,6 +58,14 @@ export function createApiClient(apiUrl: string) {
     });
   }
 
+  function updateProfile(token: string, displayName: string) {
+    return apiRequest<User>('/users/me', token, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ display_name: displayName.trim() }),
+    });
+  }
+
   function deleteAccount(token: string) {
     return apiRequest<void>('/users/me', token, { method: 'DELETE' });
   }
@@ -58,6 +76,7 @@ export function createApiClient(apiUrl: string) {
     exchangeGoogleCode,
     exchangeGoogleNativeCode,
     signInAsTestUser,
+    updateProfile,
     deleteAccount,
   };
 }
