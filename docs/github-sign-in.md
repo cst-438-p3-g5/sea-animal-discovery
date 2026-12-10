@@ -81,7 +81,7 @@ missing GitHub credentials return 503 on sign-in. CORS only allows `WEB_ORIGIN`.
   user persistence for controller tests. No live OAuth credentials are needed.
 - Web: in `app/sea-animal-discovery`, run `npm run lint`, `npx tsc --noEmit`,
   `npm test`, and `npx expo export --platform web`.
-  The request-helper tests use Node 24's built-in TypeScript support.
+  `npm test` runs the Jest client tests in `tests/` with the `jest-expo` preset.
 - Manual with configured credentials: sign in using a verified GitHub email,
   check the profile, sign out, and sign in again. The app user ID should remain
   the same. Cancel/deny sign-in and confirm the retry works. An account without

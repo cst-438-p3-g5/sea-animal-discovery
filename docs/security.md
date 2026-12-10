@@ -23,7 +23,7 @@ do not replace secure repository settings or careful review.
    issuer, and expiry. The client keeps tokens in memory. See [authentication
    implementation](../api/src/main/java/com/example/project03/auth/AuthService.java),
    [authentication API tests](../api/src/test/java/com/example/project03/auth/AuthApiIntegrationTests.java),
-   and [client auth helper tests](../app/sea-animal-discovery/tests/api.test.mjs).
+   and [client auth helper tests](../app/sea-animal-discovery/tests/api.test.ts).
 
 3. **Unauthenticated or cross-origin requests access protected API data.**
    Protected routes require stateless bearer authentication, and CORS permits
