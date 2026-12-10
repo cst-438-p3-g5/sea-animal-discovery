@@ -7,9 +7,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Local-only sign-in for the seeded demo account. */
+/** Test-only sign-in for the seeded demo account. */
 @RestController
-@Profile("local")
+@Profile({"local", "e2e"})
 public class LocalTestAuthController {
     private final LocalTestAuthService auth;
 

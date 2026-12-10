@@ -9,9 +9,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Checks the local seeded account before issuing an app JWT. */
+/** Checks the seeded test account before issuing an app JWT. */
 @Service
-@Profile("local")
+@Profile({"local", "e2e"})
 public class LocalTestAuthService {
     private static final String INVALID_CREDENTIALS = "Invalid username or password.";
 

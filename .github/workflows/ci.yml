@@ -72,3 +72,84 @@ jobs:
 
       - name: Type-check app
         run: npx tsc --noEmit
+
+  e2e:
+    name: Web vertical slice
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/sea-animal-discovery/package-lock.json
+
+      - name: Install app dependencies
+        working-directory: app/sea-animal-discovery
+        run: npm ci
+
+      - name: Install Playwright browser
+        working-directory: app/sea-animal-discovery
+        run: npx playwright install --with-deps chromium
+
+      - name: Start API and PostgreSQL
+        env:
+          SPRING_PROFILES_ACTIVE: e2e
+          WEB_ORIGIN: http://127.0.0.1:8081
+        run: |
+          export JWT_SECRET="$(openssl rand -base64 48)"
+          docker compose up --detach --build db api
+
+      - name: Wait for API
+        env:
+          JWT_SECRET: cleanup-only-placeholder-at-least-32-bytes-long
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8080/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs api db
+          exit 1
+
+      - name: Start web client
+        working-directory: app/sea-animal-discovery
+        env:
+          CI: 'true'
+          EXPO_PUBLIC_API_URL: http://127.0.0.1:8080
+          EXPO_PUBLIC_ENABLE_TEST_LOGIN: 'true'
+        run: nohup npx expo start --web --port 8081 > /tmp/sea-animal-web.log 2>&1 &
+
+      - name: Wait for web client
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8081; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/sea-animal-web.log
+          exit 1
+
+      - name: Run Playwright vertical-slice test
+        working-directory: app/sea-animal-discovery
+        env:
+          CI: 'true'
+          E2E_BASE_URL: http://127.0.0.1:8081
+        run: npm run e2e
+
+      - name: Show service logs on failure
+        if: ${{ failure() }}
+        env:
+          JWT_SECRET: cleanup-only-placeholder-at-least-32-bytes-long
+        run: docker compose logs api db
+
+      - name: Stop services
+        if: ${{ always() }}
+        env:
+          JWT_SECRET: cleanup-only-placeholder-at-least-32-bytes-long
+        run: docker compose down

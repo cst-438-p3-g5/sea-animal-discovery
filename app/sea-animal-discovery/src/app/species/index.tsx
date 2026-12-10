@@ -74,7 +74,6 @@ function SpeciesRow({ species, textColor }: { species: Species; textColor: strin
     <Link href={{ pathname: '/species/[id]', params: { id: species.id } }} asChild>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`${species.common_name}. Open profile.`}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
         <OceanCard style={styles.card}>
           <ThemedText type="default" style={styles.name}>
