@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { createApiClient } from './api-client';
 export type { Session, User } from './api-client';
+export { MAX_DISPLAY_NAME, validateDisplayName } from './api-client';
 
 const metroHost = Constants.expoConfig?.hostUri?.split(':')[0];
 const defaultApiUrl = Platform.OS === 'web'
@@ -21,5 +22,6 @@ export const {
   exchangeGoogleCode,
   exchangeGoogleNativeCode,
   signInAsTestUser,
+  updateProfile,
   deleteAccount,
 } = createApiClient(apiUrl);
