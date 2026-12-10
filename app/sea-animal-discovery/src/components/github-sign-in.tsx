@@ -1,55 +1,47 @@
-import { CodeChallengeMethod, makeRedirectUri, ResponseType, useAuthRequest } from 'expo-auth-session';
-import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
-import { StyleSheet, View } from 'react-native';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { exchangeGithubCode } from '@/auth/api';
+import { pollGithubDeviceFlow, startGithubDeviceFlow } from '@/auth/api';
 import { useAuth } from '@/auth/context';
-import { OceanButton } from './ocean-ui';
+import { OceanButton, OceanCard } from './ocean-ui';
 import { ThemedText } from './themed-text';
 
-WebBrowser.maybeCompleteAuthSession();
-
-const discovery = { authorizationEndpoint: 'https://github.com/login/oauth/authorize' };
-const clientId = process.env.EXPO_PUBLIC_GITHUB_CLIENT_ID ?? '';
-const redirectUri = makeRedirectUri({
-  native: process.env.EXPO_PUBLIC_GITHUB_NATIVE_REDIRECT_URI ?? 'seaanimaldiscovery:/oauthredirect',
-  scheme: 'seaanimaldiscovery',
-  path: 'oauthredirect',
-});
+const sleep = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export function GithubSignIn() {
   const auth = useAuth();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [state, setState] = useState(() => Crypto.randomUUID());
-  const [request, , promptAsync] = useAuthRequest({
-    clientId,
-    redirectUri,
-    state,
-    responseType: ResponseType.Code,
-    scopes: ['read:user', 'user:email'],
-    usePKCE: true,
-    codeChallengeMethod: CodeChallengeMethod.S256,
-  }, discovery);
+  const [userCode, setUserCode] = useState('');
 
   async function signIn() {
-    if (!request?.codeVerifier || busy) return;
+    if (busy) return;
     setBusy(true);
     setMessage('');
+    setUserCode('');
     try {
-      const result = await promptAsync();
-      if (result.type === 'success' && result.params.code) {
-        auth.signIn(await exchangeGithubCode(result.params.code, request.codeVerifier, redirectUri));
-      } else {
-        setMessage(result.type === 'error' ? 'GitHub sign-in failed. Please try again.' : 'Sign-in was cancelled.');
+      const authorization = await startGithubDeviceFlow();
+      setUserCode(authorization.user_code);
+      setMessage(`Enter the code at ${authorization.verification_uri}.`);
+      void WebBrowser.openBrowserAsync(authorization.verification_uri);
+
+      let interval = Math.max(authorization.interval, 5) * 1000;
+      const expiresAt = Date.now() + authorization.expires_in * 1000;
+      while (Date.now() < expiresAt) {
+        await sleep(interval);
+        const result = await pollGithubDeviceFlow(authorization.device_code);
+        if (result.status === 'authorized' && result.session) {
+          auth.signIn(result.session);
+          return;
+        }
+        if (result.status === 'slow_down') interval += 5000;
       }
+      setMessage('The GitHub sign-in code expired. Please try again.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Unable to sign in. Please try again.');
+      setMessage(error instanceof Error ? error.message : 'GitHub sign-in failed. Please try again.');
     } finally {
       setBusy(false);
-      setState(Crypto.randomUUID());
     }
   }
 
@@ -58,17 +50,25 @@ export function GithubSignIn() {
   return (
     <View style={styles.container}>
       <OceanButton
-        label={busy ? 'Signing in…' : 'Continue with GitHub'}
-        disabled={!clientId || !request || busy}
-        onPress={signIn}
+        label={busy ? 'Waiting for GitHub…' : 'Continue with GitHub'}
+        disabled={busy}
+        onPress={() => void signIn()}
       />
-      {!clientId && <ThemedText style={styles.centered}>GitHub sign-in has not been configured.</ThemedText>}
-      {!!message && <ThemedText accessibilityLiveRegion="polite" style={styles.centered}>{message}</ThemedText>}
+      {!!userCode && (
+        <OceanCard style={styles.instructions}>
+          <ThemedText type="smallBold" themeColor="primary">GITHUB VERIFICATION CODE</ThemedText>
+          <ThemedText style={styles.code}>{userCode}</ThemedText>
+          <ThemedText style={styles.centered}>{message}</ThemedText>
+        </OceanCard>
+      )}
+      {!!message && !userCode && <ThemedText accessibilityLiveRegion="polite" style={styles.centered}>{message}</ThemedText>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { alignSelf: 'center', gap: 12, width: '100%', maxWidth: 420 },
+  instructions: { alignItems: 'center', gap: 8 },
+  code: { fontSize: 26, fontWeight: '800', letterSpacing: 2 },
   centered: { textAlign: 'center' },
 });

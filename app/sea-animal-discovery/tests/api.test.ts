@@ -6,6 +6,8 @@ import { mockFetch } from './fetch-mock';
 const {
   apiRequest,
   exchangeGithubCode,
+  startGithubDeviceFlow,
+  pollGithubDeviceFlow,
   exchangeGoogleCode,
   exchangeGoogleNativeCode,
   signInAsTestUser,
@@ -36,6 +38,29 @@ test('authenticated requests send JWT and preserve other headers', async () => {
     return Response.json({ id: '1' });
   });
   expect(await apiRequest('/users/me', 'app-jwt', { headers: { Accept: 'application/json' } })).toEqual({ id: '1' });
+});
+
+test('GitHub device flow requests a device code without a provider secret', async () => {
+  mockFetch(async (url, init) => {
+    expect(url).toBe('http://localhost:8080/auth/github/device');
+    expect(init.method).toBe('POST');
+    expect(init.headers.has('Authorization')).toBe(false);
+    return Response.json({
+      device_code: 'device-code', user_code: 'ABCD-EFGH',
+      verification_uri: 'https://github.com/login/device', expires_in: 900, interval: 5,
+    });
+  });
+  await expect(startGithubDeviceFlow()).resolves.toMatchObject({ user_code: 'ABCD-EFGH' });
+});
+
+test('GitHub device flow polls with the device code', async () => {
+  mockFetch(async (url, init) => {
+    expect(url).toBe('http://localhost:8080/auth/github/device/poll');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual({ device_code: 'device-code' });
+    return Response.json({ status: 'authorized', interval: 5, session });
+  });
+  await expect(pollGithubDeviceFlow('device-code')).resolves.toMatchObject({ status: 'authorized' });
 });
 
 test('Google code exchange uses the same PKCE API contract without a provider secret', async () => {

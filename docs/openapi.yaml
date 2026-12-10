@@ -46,6 +46,50 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /auth/github/device:
+    post:
+      tags: [auth]
+      summary: Start GitHub Device Flow
+      description: Requests a short-lived GitHub device code for native Android sign-in. The client secret is never sent to the device.
+      operationId: startGithubDeviceFlow
+      security: []
+      responses:
+        '200':
+          description: Device verification details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GithubDeviceAuthorization'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /auth/github/device/poll:
+    post:
+      tags: [auth]
+      summary: Poll GitHub Device Flow
+      description: Polls GitHub for native authorization. HTTP 202 means the user has not finished entering the code; HTTP 200 returns the app JWT.
+      operationId: pollGithubDeviceFlow
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/GithubDeviceCodeRequest'
+      responses:
+        '200':
+          description: GitHub authorization completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GithubDevicePollResponse'
+        '202':
+          description: Authorization is still pending
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GithubDevicePollResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /auth/google:
     post:
       tags: [auth]
@@ -407,6 +451,13 @@ components:
           schema:
             $ref: '#/components/schemas/NativeGoogleCodeRequest'
 
+    GithubDeviceCodeRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GithubDeviceCodeRequest'
+
   schemas:
     AuthCodeRequest:
       type: object
@@ -428,6 +479,45 @@ components:
         code:
           type: string
           description: Server authorization code returned by native Google Sign-In
+
+    GithubDeviceCodeRequest:
+      type: object
+      required: [device_code]
+      properties:
+        device_code:
+          type: string
+          description: Short-lived device code returned by GitHub
+
+    GithubDeviceAuthorization:
+      type: object
+      required: [device_code, user_code, verification_uri, expires_in, interval]
+      properties:
+        device_code:
+          type: string
+        user_code:
+          type: string
+        verification_uri:
+          type: string
+          format: uri
+        expires_in:
+          type: integer
+        interval:
+          type: integer
+
+    GithubDevicePollResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [authorization_pending, slow_down, authorized]
+        interval:
+          type: integer
+          nullable: true
+        session:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/AuthResponse'
 
     AuthResponse:
       type: object
@@ -621,6 +711,12 @@ components:
             status: 409
             detail: This email is already registered with Google.
             instance: /auth/github
+    ServiceUnavailable:
+      description: The GitHub integration is not configured or unavailable
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
     Forbidden:
       description: The resource belongs to another user
       content:
