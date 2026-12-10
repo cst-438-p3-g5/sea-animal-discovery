@@ -203,7 +203,7 @@ npx expo lint
 npx tsc --noEmit
 ```
 
-`npm test` uses Node's built-in test runner and does not need the API to be running. For an optional browser smoke check, from `app/sea-animal-discovery`, copy `.env.example` to `.env`, run `npm run web -- --port 8081`, and open <http://localhost:8081>. Sign-in needs OAuth configuration; it is not part of this check-in.
+`npm test` runs the Jest client tests in `tests/` (Expo's `jest-expo` preset) and does not need the API to be running. For an optional browser smoke check, from `app/sea-animal-discovery`, copy `.env.example` to `.env`, run `npm run web -- --port 8081`, and open <http://localhost:8081>. Sign-in needs OAuth configuration; it is not part of this check-in.
 
 ## Record the check-in result
 

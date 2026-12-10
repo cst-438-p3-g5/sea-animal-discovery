@@ -55,7 +55,7 @@ cd ..
 
 On Windows PowerShell, run `.\gradlew.bat check` from `api`.
 
-The app tests and static checks use Node.js 22:
+The app checks use Node.js 22. `npm test` runs the Jest client tests in `app/sea-animal-discovery/tests`:
 
 ```bash
 cd app/sea-animal-discovery
