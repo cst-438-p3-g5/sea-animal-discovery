@@ -1,8 +1,9 @@
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useState } from 'react';
 
 import { deleteAccount, type User } from '@/auth/api';
 import { useAuth } from '@/auth/context';
+import { confirmAction } from './confirm-action';
 import { OceanButton, OceanCard } from './ocean-ui';
 import { ThemedText } from './themed-text';
 
@@ -27,13 +28,11 @@ export function AuthStatus() {
   }
 
   function confirmDelete() {
-    Alert.alert(
+    confirmAction(
       'Delete account?',
       'Your profile and personal sightings will be permanently deleted.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete account', style: 'destructive', onPress: removeAccount },
-      ],
+      'Delete account',
+      () => void removeAccount(),
     );
   }
 
