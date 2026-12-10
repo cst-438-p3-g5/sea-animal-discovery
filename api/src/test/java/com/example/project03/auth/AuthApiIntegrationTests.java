@@ -145,6 +145,8 @@ class AuthApiIntegrationTests {
                 .body(signInBody("duplicate-code", VERIFIER, REDIRECT_URI))
                 .when().post("/auth/github")
                 .then().statusCode(409)
+                .contentType(containsString("application/problem+json"))
+                .body("type", equalTo("/problems/conflict"))
                 .body("detail", equalTo("This email is already registered with Google."));
 
         Long savedUsers = jdbc.sql("SELECT COUNT(*) FROM app_user").query(Long.class).single();
