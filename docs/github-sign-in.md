@@ -66,7 +66,8 @@ JWTs expire after one hour. The API validates signature, issuer, and expiry.
 `GET /users/me` demonstrates authentication via `Authorization: Bearer <JWT>`;
 the web **Check my profile** button uses the shared authenticated request helper.
 Other API routes require authentication unless explicitly public in the security
-configuration. Profile editing and deletion remain separate issues.
+configuration. `PATCH /users/me` updates the display name (1 to 50 characters
+after trimming), and `DELETE /users/me` deletes the account and its sightings.
 
 The web JWT lives only in React memory. Reloading or signing out clears the
 local session; sign in again after reload or expiry. Signing out does not revoke

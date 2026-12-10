@@ -101,6 +101,10 @@ paths:
     patch:
       tags: [users]
       summary: Update the signed-in user's profile
+      description: |
+        Updates the display name. Leading and trailing spaces are removed before
+        the length check. Later sign-ins do not replace the saved name with the
+        provider's name.
       operationId: updateMyProfile
       requestBody:
         required: true
