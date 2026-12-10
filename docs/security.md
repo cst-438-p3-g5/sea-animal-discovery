@@ -41,10 +41,23 @@ do not replace secure repository settings or careful review.
 5. **A vulnerable third-party dependency introduces a known exploit.**
    Dependabot checks the Gradle project under `api/` and npm project under
    `app/sea-animal-discovery/` weekly using [Dependabot configuration](../.github/dependabot.yml).
+   Minor and patch version updates are grouped into one pull request per
+   ecosystem. Version updates skip the packages that the Expo SDK pins
+   together (`react`, `react-dom`, `react-native`, `react-native-*`,
+   `@react-native/*`, `expo`, `expo-*`, `@expo/*`, `jest-expo`,
+   `eslint-config-expo`, and `@types/react`), because a single-package React
+   bump (#47) broke Metro (#53) and had to be reverted (#58). Upgrade those
+   packages together during an Expo SDK upgrade with `npx expo install --fix`.
+   Major updates to `typescript`, `eslint`, `jest`, `@types/jest`, and the
+   Google Sign-In module are also skipped. The pins use only
+   `version-update:*` update types, so they do not suppress security updates.
+   A security update for a pinned package still needs `npx expo install --check`
+   and the full CI run before merge.
    The [CI workflow](../.github/workflows/ci.yml) runs API tests, an API image
-   build, and Expo checks on pull requests. Review and merge Dependabot update
-   pull requests through the team's normal review process; configuration alone
-   does not demonstrate that an update has been reviewed or merged.
+   build, Expo checks, and the Playwright vertical slice on pull requests.
+   Review and merge Dependabot update pull requests through the team's normal
+   review process; configuration alone does not demonstrate that an update has
+   been reviewed or merged.
 
 ## GitHub settings and follow-up
 
@@ -53,5 +66,16 @@ do not replace secure repository settings or careful review.
   administrator with access to repository security settings. The repository
   setting could not be verified from this local change, so push protection is
   not claimed as enabled.
-- Review and merge at least one Dependabot pull request to satisfy the issue's
-  remaining operational acceptance criterion.
+- Dependabot pull request review: #47 (React 19.3.0 → 19.3.1) was approved by
+  two reviewers and merged on 2026-11-12. It was reverted in #58 after it
+  caused #53, and the Dependabot configuration was removed at the same time.
+  The configuration was restored with the Expo pins above in #79. Review the
+  first grouped update pull request after restoration through the normal
+  process.
+- Dependabot alerts and security updates are repository settings
+  (**Settings → Code security and analysis**). A read-only API check on
+  2026-12-09 showed alerts enabled, but Dependabot security updates,
+  secret scanning, and secret-scanning push protection disabled. Until an
+  administrator enables them, vulnerable dependencies produce alerts but no
+  automatic security-fix pull requests, and Gitleaks on pull requests is the
+  only automated secret check. This file does not change those settings.

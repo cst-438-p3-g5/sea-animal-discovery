@@ -6,7 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
 
-/** Turns species errors into the RFC 9457 Problem Details responses described in docs/problemDetail.md. */
+/** Turns species errors into the RFC 9457 Problem Details responses described in docs/problem-details.md. */
 @RestControllerAdvice(assignableTypes = SpeciesController.class)
 public class SpeciesErrors {
     /**
