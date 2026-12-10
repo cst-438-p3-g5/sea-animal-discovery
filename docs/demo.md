@@ -4,6 +4,7 @@ Use this short walkthrough to show the production web app using its hosted API a
 
 - Web app: https://sea-animal-discovery.onrender.com
 - API: https://tidepool-api-3dhw.onrender.com
+- What is shipped versus planned, and what is not yet verified: [planned-vs-shipped.md](planned-vs-shipped.md)
 
 ## Preflight
 
