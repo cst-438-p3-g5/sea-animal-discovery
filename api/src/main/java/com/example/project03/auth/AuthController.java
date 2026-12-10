@@ -4,9 +4,12 @@ import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 public class AuthController {
+    static final int MAX_DISPLAY_NAME = 50;
+
     private final AuthService auth;
     private final UserRepository users;
 
@@ -38,6 +41,18 @@ public class AuthController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(users.find(jwt.getSubject()));
     }
 
+    @PatchMapping("/users/me")
+    public ResponseEntity<UserRepository.User> updateProfile(@AuthenticationPrincipal Jwt jwt,
+                                                             @RequestBody(required = false) ProfileUpdate request) {
+        String name = request == null || request.display_name() == null ? "" : request.display_name().trim();
+        if (name.isEmpty() || name.length() > MAX_DISPLAY_NAME) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "display_name must be 1 to " + MAX_DISPLAY_NAME + " characters.");
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(users.updateDisplayName(jwt.getSubject(), name));
+    }
+
     @DeleteMapping("/users/me")
     public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal Jwt jwt) {
         users.delete(jwt.getSubject());
@@ -46,4 +61,5 @@ public class AuthController {
 
     public record CodeRequest(String code, String code_verifier, String redirect_uri) {}
     public record NativeCodeRequest(String code) {}
+    public record ProfileUpdate(String display_name) {}
 }

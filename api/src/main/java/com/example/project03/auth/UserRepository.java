@@ -19,7 +19,9 @@ public class UserRepository {
 
     /**
      * Upserts an OAuth identity without merging accounts by email. The provider
-     * and provider ID are stable, while the verified email may change.
+     * and provider ID are stable, while the verified email may change. The
+     * display name comes from the provider only when the account is created;
+     * after that the user owns it through PATCH /users/me.
      */
     public User signIn(String provider, String providerId, String email, String displayName) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
@@ -34,7 +36,7 @@ public class UserRepository {
                     INSERT INTO app_user (id, github_id, provider, provider_id, email, display_name)
                     VALUES (:id, :github, :provider, :providerId, :email, :name)
                     ON CONFLICT (provider, provider_id) DO UPDATE
-                    SET email = EXCLUDED.email, display_name = EXCLUDED.display_name
+                    SET email = EXCLUDED.email
                     RETURNING id, email, display_name
                     """).param("id", UUID.randomUUID().toString())
                     .param("github", "github".equals(provider) ? providerId : null)
@@ -66,6 +68,13 @@ public class UserRepository {
     public User find(String id) {
         return jdbc.sql("SELECT id, email, display_name FROM app_user WHERE id = :id").param("id", id)
                 .query(User.class).optional().orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account no longer exists."));
+    }
+
+    /** Saves a validated display name and returns the updated profile. */
+    public User updateDisplayName(String id, String displayName) {
+        return jdbc.sql("UPDATE app_user SET display_name = :name WHERE id = :id RETURNING id, email, display_name")
+                .param("id", id).param("name", displayName).query(User.class).optional()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account no longer exists."));
     }
 
     /** Deletes the account; the database cascades removal to personal sightings. */

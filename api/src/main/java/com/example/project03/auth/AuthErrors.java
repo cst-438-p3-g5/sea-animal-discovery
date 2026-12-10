@@ -15,6 +15,7 @@ public class AuthErrors {
     ProblemDetail authError(ResponseStatusException error) {
         var detail = ProblemDetail.forStatusAndDetail(error.getStatusCode(), error.getReason());
         String type = switch (error.getStatusCode().value()) {
+            case 400 -> "validation-error";
             case 401 -> "unauthorized";
             case 409 -> "conflict";
             default -> "auth-error";

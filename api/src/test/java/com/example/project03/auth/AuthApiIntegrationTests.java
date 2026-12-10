@@ -192,6 +192,77 @@ class AuthApiIntegrationTests {
                 .then().statusCode(404);
     }
 
+    @Test
+    void updatesDisplayNameAndKeepsItAfterSigningInAgain() {
+        String token = signIn("profile-user-1", "Provider Name");
+
+        given().port(port).auth().oauth2(token).contentType(ContentType.JSON)
+                .body("{\"display_name\":\"  Reef Explorer  \"}")
+                .when().patch("/users/me")
+                .then().statusCode(200)
+                .header("Cache-Control", containsString("no-store"))
+                .body("display_name", equalTo("Reef Explorer"))
+                .body("email", equalTo("profile-user-1@example.com"));
+
+        given().port(port).auth().oauth2(token)
+                .when().get("/users/me")
+                .then().statusCode(200)
+                .body("display_name", equalTo("Reef Explorer"));
+
+        // A later sign-in must not replace the saved name with the provider's name.
+        String secondToken = signIn("profile-user-1", "Provider Name");
+        given().port(port).auth().oauth2(secondToken)
+                .when().get("/users/me")
+                .then().statusCode(200)
+                .body("display_name", equalTo("Reef Explorer"));
+    }
+
+    @Test
+    void rejectsInvalidDisplayNameWithoutSaving() {
+        String token = signIn("profile-user-2", "Original Name");
+
+        for (String body : new String[] {"{\"display_name\":\"   \"}", "{\"display_name\":\"" + "x".repeat(51) + "\"}",
+                "{}", "{\"display_name\":null}"}) {
+            given().port(port).auth().oauth2(token).contentType(ContentType.JSON)
+                    .body(body)
+                    .when().patch("/users/me")
+                    .then().statusCode(400)
+                    .contentType(containsString("application/problem+json"))
+                    .body("type", equalTo("/problems/validation-error"))
+                    .body("detail", equalTo("display_name must be 1 to 50 characters."));
+        }
+
+        given().port(port).auth().oauth2(token).contentType(ContentType.JSON)
+                .body("{\"display_name\":\"" + "y".repeat(50) + "\"}")
+                .when().patch("/users/me")
+                .then().statusCode(200)
+                .body("display_name", equalTo("y".repeat(50)));
+    }
+
+    @Test
+    void rejectsProfileUpdateWithoutBearerToken() {
+        signIn("profile-user-3", "Untouched Name");
+
+        given().port(port).contentType(ContentType.JSON)
+                .body("{\"display_name\":\"Changed\"}")
+                .when().patch("/users/me")
+                .then().statusCode(401);
+
+        assertEquals("Untouched Name", jdbc.sql("SELECT display_name FROM app_user WHERE github_id = :id")
+                .param("id", "profile-user-3").query(String.class).single());
+    }
+
+    @Test
+    void returnsUnauthorizedWhenUpdatingADeletedAccount() {
+        String token = signIn("profile-user-4", "Soon Gone");
+        given().port(port).auth().oauth2(token).when().delete("/users/me").then().statusCode(204);
+
+        given().port(port).auth().oauth2(token).contentType(ContentType.JSON)
+                .body("{\"display_name\":\"Ghost\"}")
+                .when().patch("/users/me")
+                .then().statusCode(401);
+    }
+
     private static String signInBody(String code, String verifier, String redirectUri) {
         return "{\"code\":\"" + code + "\",\"code_verifier\":\"" + verifier
                 + "\",\"redirect_uri\":\"" + redirectUri + "\"}";
