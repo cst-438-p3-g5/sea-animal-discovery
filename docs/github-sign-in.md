@@ -1,11 +1,11 @@
-# GitHub web sign-in
+# GitHub sign-in
 
 ## Configuration
 
-1. Register a GitHub **OAuth App** in GitHub Settings → Developer settings.
-   GitHub OAuth Apps support multiple callback URLs. Add
-   `http://localhost:8081` for web and `seaanimaldiscovery:/oauthredirect` for
-   Android/iOS development builds. Use a separate OAuth App for production.
+1. Register a GitHub **OAuth App** in GitHub Settings → Developer settings and
+   enable **Device Flow** in its settings. Use `http://localhost:8081` as the
+   local web callback and the exact HTTPS web origin as the production callback.
+   Android uses Device Flow and does not use a callback URI.
 2. Copy the root `.env.example` to `.env`. Set `GITHUB_CLIENT_ID`,
    `GITHUB_CLIENT_SECRET`, and a random `JWT_SECRET` of at least 32 bytes.
    Generate a signing secret with
@@ -13,28 +13,25 @@
    Keep these secrets on the API server. Compose reads this file; when starting
    Gradle directly, export the same variables into that process's environment.
 3. Copy `app/sea-animal-discovery/.env.example` to `.env` in that same directory.
-   Set `EXPO_PUBLIC_GITHUB_CLIENT_ID` to the same client ID and keep
-   `EXPO_PUBLIC_GITHUB_NATIVE_REDIRECT_URI=seaanimaldiscovery:/oauthredirect`.
-   This ID is public. Never add a client secret or signing secret to any
-   `EXPO_PUBLIC_*` variable.
+   Set `EXPO_PUBLIC_GITHUB_CLIENT_ID` to the same public client ID for web
+   sign-in. Android Device Flow uses the API's client ID, so no native callback
+   variable or provider secret belongs in the app. Never add a client secret or
+   signing secret to any `EXPO_PUBLIC_*` variable.
 4. Run `docker compose up --build` at the repository root. The API initializes
    the `app_user` table in PostgreSQL using `schema.sql` (existing rows survive).
 5. For web, in `app/sea-animal-discovery`, run `npm ci` then
    `npm run web -- --port 8081`. Open `http://localhost:8081`, allow the sign-in
    popup, and choose **Continue with GitHub**.
-6. For Android/iOS, use an Expo development build. Expo Go cannot provide the
-   stable custom scheme required by OAuth callbacks. Run `npx expo run:android`
-   or `npx expo run:ios`, then choose **Continue with GitHub**. The app uses the
-   same PKCE request, API exchange, account model, and post-login screens on
-   native and web.
+6. For Android, use an Expo development build and choose **Continue with
+   GitHub**. Native platforms open GitHub's device verification page, display a
+   short code, and poll the API until authorization completes. Web continues to
+   use the browser PKCE flow.
 
 For production, set `WEB_ORIGIN` to the exact HTTPS web origin (no trailing
-slash), set `GITHUB_REDIRECT_URIS` to the comma-separated web and native callback
-URLs registered with GitHub, and set `EXPO_PUBLIC_API_URL` to the HTTPS API URL.
-Keep each redirect URL spelling exact. Expo embeds public variables at build
-time; rebuild after changing them. The web callback uses the home route so no
-additional static-host rewrite is required. Never log authorization codes,
-provider tokens, or JWTs.
+slash), set `GITHUB_REDIRECT_URIS` to the web callback URL, and set
+`EXPO_PUBLIC_API_URL` to the HTTPS API URL. Expo embeds public variables at
+build time; rebuild after changing them. Never log authorization codes, device
+codes, provider tokens, or JWTs.
 
 ## Flow and API
 
@@ -47,12 +44,19 @@ before the client submits the code and verifier to `POST /auth/github`:
 {"code":"github-code","code_verifier":"original-43-to-128-character-verifier","redirect_uri":"http://localhost:8081"}
 ```
 
-The API only accepts its configured redirect URI. It exchanges the code with
+The API only accepts its configured web redirect URI. It exchanges the code with
 GitHub using the server-held client secret and the supplied verifier, then calls
 `/user` and `/user/emails`. At least one verified email is required, preferring
 the verified primary email. The profile's public email alone is never trusted.
 Provider errors return a sanitized Problem Details response; no provider token
 or secret is sent to the web client or persisted.
+
+Android uses Device Flow. `POST /auth/github/device` requests a device code from
+GitHub. The app opens the returned `verification_uri`, displays `user_code`, and
+polls `POST /auth/github/device/poll` with the temporary `device_code`. Pending
+responses use HTTP 202. After authorization, the API exchanges the provider
+token server-side, verifies the GitHub email, and returns the same app JWT
+response. GitHub Device Flow must be enabled on the OAuth App.
 
 Users are upserted by GitHub's immutable numeric ID, with an app UUID as the JWT
 subject. Signing in again updates the verified email while preserving the app
@@ -84,16 +88,18 @@ missing GitHub credentials return 503 on sign-in. CORS only allows `WEB_ORIGIN`.
   `npm test`, and `npx expo export --platform web`.
   `npm test` runs the Jest client tests in `tests/` with the `jest-expo` preset.
 - Manual with configured credentials: sign in using a verified GitHub email,
-  check the profile, sign out, and sign in again. The app user ID should remain
-  the same. Cancel/deny sign-in and confirm the retry works. An account without
+  check the profile, sign out, and sign in again. For Android, enter the device
+  code at GitHub and confirm the app receives the session. Cancel/deny sign-in,
+  let a device code expire, and confirm retry works. An account without a
   verified email must be rejected. Reload clears the session. A missing,
   altered, or expired JWT must receive 401 from `/users/me`.
 
-Provider HTTP tests cover verifier/secret forwarding, verified primary and
-secondary emails, unverified-email rejection, code rejection, and outages.
-Controller tests cover JWT issuance/use, tampering, expiry, issuer, malformed
-requests, redirect validation, and allowed/disallowed CORS origins. Live GitHub
-authorization and PostgreSQL persistence require the manual configuration above.
+Provider HTTP tests cover verifier/secret forwarding, Device Flow polling,
+verified primary and secondary emails, unverified-email rejection, code
+rejection, and outages. Controller tests cover JWT issuance/use, Device Flow
+start/poll responses, tampering, expiry, issuer, malformed requests, redirect
+validation, and allowed/disallowed CORS origins. Live GitHub authorization and
+PostgreSQL persistence require the manual configuration above.
 
-References: [GitHub OAuth web flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps),
+References: [GitHub OAuth web and device flows](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps),
 [Expo SDK 58 AuthSession](https://docs.expo.dev/versions/v58.0.0/sdk/auth-session/).

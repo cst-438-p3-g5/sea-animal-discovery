@@ -1,5 +1,17 @@
 export type User = { id: string; email: string; display_name: string };
 export type Session = { access_token: string; token_type: 'Bearer'; user: User };
+export type GithubDeviceAuthorization = {
+  device_code: string;
+  user_code: string;
+  verification_uri: string;
+  expires_in: number;
+  interval: number;
+};
+export type GithubDevicePoll = {
+  status: 'authorization_pending' | 'slow_down' | 'authorized';
+  interval: number | null;
+  session: Session | null;
+};
 
 export const MAX_DISPLAY_NAME = 50;
 
@@ -31,6 +43,21 @@ export function createApiClient(apiUrl: string) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, code_verifier: verifier, redirect_uri: redirectUri }),
+    });
+  }
+
+  function startGithubDeviceFlow() {
+    return apiRequest<GithubDeviceAuthorization>('/auth/github/device', undefined, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  function pollGithubDeviceFlow(deviceCode: string) {
+    return apiRequest<GithubDevicePoll>('/auth/github/device/poll', undefined, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ device_code: deviceCode }),
     });
   }
 
@@ -73,6 +100,8 @@ export function createApiClient(apiUrl: string) {
   return {
     apiRequest,
     exchangeGithubCode,
+    startGithubDeviceFlow,
+    pollGithubDeviceFlow,
     exchangeGoogleCode,
     exchangeGoogleNativeCode,
     signInAsTestUser,

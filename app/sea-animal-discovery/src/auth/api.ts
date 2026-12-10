@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { createApiClient } from './api-client';
 export type { Session, User } from './api-client';
+export type { GithubDeviceAuthorization, GithubDevicePoll } from './api-client';
 export { MAX_DISPLAY_NAME, validateDisplayName } from './api-client';
 
 const metroHost = Constants.expoConfig?.hostUri?.split(':')[0];
@@ -19,6 +20,8 @@ const apiUrl = androidApiUrl || defaultApiUrl;
 export const {
   apiRequest,
   exchangeGithubCode,
+  startGithubDeviceFlow,
+  pollGithubDeviceFlow,
   exchangeGoogleCode,
   exchangeGoogleNativeCode,
   signInAsTestUser,

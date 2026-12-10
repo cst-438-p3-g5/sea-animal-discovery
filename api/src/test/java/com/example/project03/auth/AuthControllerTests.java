@@ -55,15 +55,40 @@ class AuthControllerTests {
         mvc.perform(get("/users/me").header("Authorization", "Bearer " + tampered)).andExpect(status().isUnauthorized());
     }
 
-    @Test void githubSignInAcceptsTheNativeRedirectUri() throws Exception {
-        when(github.authenticate("code", VERIFIER, "seaanimaldiscovery:/oauthredirect")).thenReturn(IDENTITY);
+    @Test void startsGithubDeviceFlow() throws Exception {
+        when(github.requestDeviceAuthorization()).thenReturn(new GithubClient.DeviceAuthorization(
+                "device-code", "ABCD-EFGH", "https://github.com/login/device", 900, 5));
+
+        mvc.perform(post("/auth/github/device"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.device_code").value("device-code"))
+                .andExpect(jsonPath("$.user_code").value("ABCD-EFGH"));
+    }
+
+    @Test void deviceFlowReturnsAcceptedWhileAuthorizationIsPending() throws Exception {
+        when(github.pollDeviceToken("device-code"))
+                .thenReturn(new GithubClient.DeviceToken(null, "authorization_pending", "pending", 5));
+
+        mvc.perform(post("/auth/github/device/poll").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"device_code\":\"device-code\"}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("authorization_pending"))
+                .andExpect(jsonPath("$.session").doesNotExist());
+    }
+
+    @Test void deviceFlowIssuesAppJwtAfterAuthorization() throws Exception {
+        when(github.pollDeviceToken("device-code"))
+                .thenReturn(new GithubClient.DeviceToken("provider-token", null, null, 5));
+        when(github.authenticateAccessToken("provider-token")).thenReturn(IDENTITY);
         when(users.signIn(IDENTITY)).thenReturn(USER);
 
-        mvc.perform(post("/auth/github").contentType(MediaType.APPLICATION_JSON)
-                        .content(body(VERIFIER, "seaanimaldiscovery:/oauthredirect")))
+        mvc.perform(post("/auth/github/device/poll").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"device_code\":\"device-code\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token_type").value("Bearer"))
-                .andExpect(jsonPath("$.user.email").value(USER.email()));
+                .andExpect(jsonPath("$.status").value("authorized"))
+                .andExpect(jsonPath("$.session.token_type").value("Bearer"))
+                .andExpect(jsonPath("$.session.user.email").value(USER.email()));
     }
 
     @Test void rejectsBadVerifierAndUnapprovedRedirectBeforeProviderCall() throws Exception {

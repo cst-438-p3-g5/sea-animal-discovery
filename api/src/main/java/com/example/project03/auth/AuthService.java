@@ -42,6 +42,32 @@ public class AuthService {
         return issueToken(user);
     }
 
+    public GithubClient.DeviceAuthorization startGithubDeviceFlow() {
+        return github.requestDeviceAuthorization();
+    }
+
+    public GithubDevicePollResponse pollGithubDeviceFlow(String deviceCode) {
+        var token = github.pollDeviceToken(deviceCode);
+        if (token.access_token() == null || token.access_token().isBlank()) {
+            String error = token.error() == null ? "github_error" : token.error();
+            return switch (error) {
+                case "authorization_pending", "slow_down" -> new GithubDevicePollResponse(error, token.interval(), null);
+                case "expired_token" -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "The GitHub device code expired. Start sign-in again.");
+                case "access_denied" -> throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "GitHub sign-in was cancelled.");
+                case "device_flow_disabled" -> throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "GitHub Device Flow is disabled for this OAuth App.");
+                case "incorrect_client_credentials" -> throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "GitHub sign-in is not configured for this OAuth App.");
+                default -> throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "GitHub sign-in could not be completed.");
+            };
+        }
+        var user = users.signIn(github.authenticateAccessToken(token.access_token()));
+        return new GithubDevicePollResponse("authorized", token.interval(), issueToken(user));
+    }
+
     public SignInResponse signInGoogle(String code, String verifier, String requestedRedirectUri) {
         validateGoogleRequest(code, verifier, requestedRedirectUri);
         var identity = google.authenticate(code, verifier, requestedRedirectUri);
@@ -94,4 +120,5 @@ public class AuthService {
     }
 
     public record SignInResponse(String access_token, String token_type, UserRepository.User user) {}
+    public record GithubDevicePollResponse(String status, Integer interval, SignInResponse session) {}
 }

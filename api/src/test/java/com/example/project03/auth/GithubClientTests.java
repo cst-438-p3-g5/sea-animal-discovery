@@ -79,4 +79,29 @@ class GithubClientTests {
         assertEquals(502, assertThrows(ResponseStatusException.class,
                 () -> github.authenticate("code", "verifier", "http://localhost:8081")).getStatusCode().value());
     }
+
+    @Test void requestsDeviceAuthorizationWithoutTheClientSecret() {
+        server.expect(requestTo("https://github.com/login/device/code"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().string("client_id=client&scope=read%3Auser+user%3Aemail"))
+                .andRespond(withSuccess("""
+                        {"device_code":"device-code","user_code":"ABCD-EFGH",
+                         "verification_uri":"https://github.com/login/device","expires_in":900,"interval":5}
+                        """, MediaType.APPLICATION_JSON));
+        assertEquals("ABCD-EFGH", github.requestDeviceAuthorization().user_code());
+        server.verify();
+    }
+
+    @Test void pollsDeviceAuthorizationAndReturnsPendingStatus() {
+        server.expect(requestTo("https://github.com/login/oauth/access_token"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().string("client_id=client&device_code=device-code&grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code"))
+                .andRespond(withSuccess("""
+                        {"error":"authorization_pending","error_description":"authorization pending","interval":5}
+                        """, MediaType.APPLICATION_JSON));
+        var token = github.pollDeviceToken("device-code");
+        assertEquals("authorization_pending", token.error());
+        assertEquals(5, token.interval());
+        server.verify();
+    }
 }

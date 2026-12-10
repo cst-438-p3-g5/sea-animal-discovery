@@ -24,6 +24,18 @@ public class AuthController {
                 .body(auth.signIn(request.code(), request.code_verifier(), request.redirect_uri()));
     }
 
+    @PostMapping("/auth/github/device")
+    public ResponseEntity<GithubClient.DeviceAuthorization> startGithubDeviceFlow() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(auth.startGithubDeviceFlow());
+    }
+
+    @PostMapping("/auth/github/device/poll")
+    public ResponseEntity<AuthService.GithubDevicePollResponse> pollGithubDeviceFlow(@RequestBody DeviceCodeRequest request) {
+        var response = auth.pollGithubDeviceFlow(request.device_code());
+        var status = "authorized".equals(response.status()) ? HttpStatus.OK : HttpStatus.ACCEPTED;
+        return ResponseEntity.status(status).cacheControl(CacheControl.noStore()).body(response);
+    }
+
     @PostMapping("/auth/google")
     public ResponseEntity<AuthService.SignInResponse> signInGoogle(@RequestBody CodeRequest request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
@@ -60,6 +72,7 @@ public class AuthController {
     }
 
     public record CodeRequest(String code, String code_verifier, String redirect_uri) {}
+    public record DeviceCodeRequest(String device_code) {}
     public record NativeCodeRequest(String code) {}
     public record ProfileUpdate(String display_name) {}
 }
