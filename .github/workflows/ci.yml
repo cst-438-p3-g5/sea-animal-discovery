@@ -104,6 +104,8 @@ jobs:
           docker compose up --detach --build db api
 
       - name: Wait for API
+        env:
+          JWT_SECRET: cleanup-only-placeholder-at-least-32-bytes-long
         run: |
           for attempt in {1..30}; do
             if curl --fail --silent http://127.0.0.1:8080/health; then
@@ -142,8 +144,12 @@ jobs:
 
       - name: Show service logs on failure
         if: ${{ failure() }}
+        env:
+          JWT_SECRET: cleanup-only-placeholder-at-least-32-bytes-long
         run: docker compose logs api db
 
       - name: Stop services
         if: ${{ always() }}
+        env:
+          JWT_SECRET: cleanup-only-placeholder-at-least-32-bytes-long
         run: docker compose down
