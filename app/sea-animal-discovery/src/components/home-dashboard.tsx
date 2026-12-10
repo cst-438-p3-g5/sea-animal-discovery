@@ -126,7 +126,6 @@ function DashboardLink({
     <Link href={href} asChild>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`${title}. ${description}`}
         style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
         <OceanCard selected={prominent} style={[styles.actionCard, prominent && styles.prominentAction]}>
           <ThemedText type="default" style={styles.actionTitle}>
@@ -198,7 +197,6 @@ function FeaturedSpeciesCard({ species }: { species: Species }) {
     <Link href={{ pathname: '/species/[id]', params: { id: species.id } }} asChild>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`${species.common_name}. Open species profile.`}
         style={({ pressed }) => [styles.featuredCard, pressed && styles.pressed]}>
         <OceanCard style={styles.featuredCardContent}>
           <ThemedText type="smallBold" themeColor="textSecondary">

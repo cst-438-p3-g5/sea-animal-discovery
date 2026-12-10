@@ -13,7 +13,7 @@ export const Colors = {
     background: '#EAF8FB',
     backgroundElement: '#D6F0F3',
     backgroundSelected: '#B9E3EA',
-    textSecondary: '#3E6975',
+    textSecondary: '#2F5A66',
     primary: '#05606A', 
     accent: '#F2A65A',
   },
